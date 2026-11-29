@@ -112,13 +112,24 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
             className="fixed inset-x-4 bottom-0 md:inset-auto md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 z-[101] w-full max-w-2xl bg-[#F5F3F0] rounded-t-2xl md:rounded-2xl border border-neutral-200 shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]"
           >
             {/* Image section */}
-            <div className="relative h-52 md:h-60 w-full flex-shrink-0 bg-neutral-50 overflow-hidden">
+            <div
+              className={`relative h-52 md:h-60 w-full flex-shrink-0 overflow-hidden ${
+                project.image?.toLowerCase().endsWith(".svg")
+                  ? "bg-gradient-to-br from-[#fafafa] to-[#f2efea]"
+                  : "bg-neutral-50"
+              }`}
+            >
               {project.image ? (
                 <Image
                   src={project.image}
                   alt={project.title}
                   fill
-                  className="object-cover object-top"
+                  unoptimized={project.image.toLowerCase().endsWith(".svg")}
+                  className={
+                    project.image.toLowerCase().endsWith(".svg")
+                      ? "object-contain p-8"
+                      : "object-cover object-top"
+                  }
                   onError={(e) => {
                     const img = e.currentTarget;
                     if (project.link && !img.dataset.fallback) {

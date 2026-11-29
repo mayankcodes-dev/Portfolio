@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { motion } from "framer-motion";
 import { ExternalLink, Code2 } from "lucide-react";
 import { projects } from "@/data/projects";
 
 /* ── Pinned projects in explicit order ──────────────────────────────────── */
-const PINNED_ORDER = ["yoyo", "cliniq", "note-keeper", "mayank-developer", "yelp", "reducate-university"];
+const PINNED_ORDER = ["yoyo", "cliniq", "flight-shield", "spotsync", "note-keeper", "mayank-developer", "reducate-university"];
 const pinnedProjects = projects
   .filter((p) => p.isPinned)
   .sort((a, b) => {
@@ -54,6 +54,7 @@ function ProjectImage({
 }) {
   const [loaded,       setLoaded]       = useState(false);
   const [useFallback,  setUseFallback]  = useState(!image && !link);
+  const imgRef = useRef<HTMLImageElement>(null);
 
   const mlUrl = link
     ? `https://api.microlink.io?url=${encodeURIComponent(link)}&screenshot=true&meta=false&embed=screenshot.url&waitFor=10000`
@@ -69,9 +70,22 @@ function ProjectImage({
       : "linear-gradient(135deg, #f4f4f5 0%, #e4e4e7 100%)";
 
   const src = image || mlUrl || "";
+  const isSvg = src.toLowerCase().endsWith(".svg");
+
+  /* Handle cached / pre-hydration completed images whose onLoad already fired */
+  useEffect(() => {
+    const el = imgRef.current;
+    if (el && el.complete && el.naturalWidth > 0) {
+      setLoaded(true);
+    }
+  }, [src]);
 
   return (
-    <div className="relative w-full h-full overflow-hidden rounded-xl border border-neutral-200 bg-neutral-50 shadow-sm">
+    <div
+      className={`relative w-full h-full overflow-hidden rounded-xl border border-neutral-200 shadow-sm ${
+        isSvg ? "bg-gradient-to-br from-[#fafafa] to-[#f2efea]" : "bg-neutral-50"
+      }`}
+    >
       {/* Shimmer while loading */}
       {!loaded && !useFallback && (
         <div className="absolute inset-0 bg-neutral-100 overflow-hidden">
@@ -82,10 +96,13 @@ function ProjectImage({
       {/* Image — static or microlink */}
       {!useFallback && src && (
         <img
+          ref={imgRef}
           src={src}
           alt={title}
-          className={`absolute inset-0 w-full h-full object-cover object-top transition-opacity duration-500 ${loaded ? "opacity-100" : "opacity-0"}`}
-          loading="lazy"
+          className={`absolute inset-0 w-full h-full transition-opacity duration-500 ${
+            isSvg ? "object-contain p-7" : "object-cover object-top"
+          } ${loaded ? "opacity-100" : "opacity-0"}`}
+          loading={image ? undefined : "lazy"}
           onLoad={() => setLoaded(true)}
           onError={() => setUseFallback(true)}
         />

@@ -100,8 +100,17 @@ export default function ProjectCover({
 }: ProjectCoverProps) {
   const [stage,   setStage]   = useState<Stage>(image ? "loading" : link ? "skeleton" : "placeholder");
   const [attempt, setAttempt] = useState(0);
-  const retryTimer  = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const isMounted   = useRef(true);
+  const retryTimer   = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isMounted    = useRef(true);
+  const staticImgRef = useRef<HTMLImageElement>(null);
+
+  /* Handle cached / pre-hydration completed static images */
+  useEffect(() => {
+    const el = staticImgRef.current;
+    if (image && el && el.complete && el.naturalWidth > 0) {
+      setStage("loaded");
+    }
+  }, [image]);
 
   /* 
    * When there is no static image but there IS a link → wait 1.5 s before
@@ -148,18 +157,25 @@ export default function ProjectCover({
 
   /* ── Static image (provided directly from projects.ts) ── */
   if (image) {
+    const isSvg = image.toLowerCase().endsWith(".svg");
     return (
-      <div className={`relative h-44 overflow-hidden bg-neutral-50 border-b border-neutral-100 ${className}`}>
+      <div
+        className={`relative h-44 overflow-hidden border-b border-neutral-100 ${
+          isSvg ? "bg-gradient-to-br from-[#fafafa] to-[#f2efea]" : "bg-neutral-50"
+        } ${className}`}
+      >
         {stage !== "loaded" && (
           <div className="absolute inset-0 bg-neutral-100 overflow-hidden">
             <div className="shimmer absolute inset-0" />
           </div>
         )}
         <img
+          ref={staticImgRef}
           src={image}
           alt={title}
-          className={`h-full w-full object-cover object-top transition-opacity duration-300 ${stage === "loaded" ? "opacity-100" : "opacity-0"}`}
-          loading="lazy"
+          className={`h-full w-full transition-opacity duration-300 ${
+            isSvg ? "object-contain p-6" : "object-cover object-top"
+          } ${stage === "loaded" ? "opacity-100" : "opacity-0"}`}
           onLoad={()  => { if (isMounted.current) setStage("loaded"); }}
           onError={()  => { if (isMounted.current) setStage("placeholder"); }}
         />

@@ -76,9 +76,10 @@ const PROJECTS_TEXT = `
   ──────────────────────────────────────────────────────────────────
   YoYo Rooms           React · AWS Lambda · Stripe    https://yoyo.mayankcodes.dev/
   ClinIQ               Next.js · Groq · Supabase      https://cliniq.mayankcodes.dev/
+  flight-shield        TypeScript · Node.js · npm     https://www.npmjs.com/package/flight-shield
+  SpotSync             TypeScript · Express · Redis   https://spotsync.mayankcodes.dev/
   Note Keeper          React · Express · Docker       https://note-keeper-2-yvyt.onrender.com/
   Portfolio Website    Next.js · TS · Framer · GSAP   https://mayankcodes.dev
-  YelpCamp             Node · Express · MongoDB       https://yelpcamp-1-wcof.onrender.com/
   Reducate University  Next.js · Tailwind             https://college-landing-page-lemon.vercel.app/
 
   → Run "ask about <project>" for full details`;

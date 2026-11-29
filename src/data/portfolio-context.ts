@@ -95,12 +95,19 @@ Portfolio Website (this site, Featured)
   GitHub: https://github.com/mayankcodes-dev/Portfolio
   Period: 2026
 
-YelpCamp (Featured)
-  Description: Production-style full-stack campground review app with authentication, image uploads, interactive maps, and secure middleware. Features CRUD, MVC architecture, Passport.js auth, role-based authorization, and Joi validation.
-  Tech: Node.js, Express, MongoDB, Mongoose, Passport.js, Cloudinary, MapTiler
-  Live: https://yelpcamp-1-wcof.onrender.com/
-  GitHub: https://github.com/mayankcodes-dev/YELPCAMP
-  Period: Oct 2025
+flight-shield (Featured npm Package)
+  Description: Zero-dependency Node.js & TypeScript npm package (v3.4.1) that prevents thundering herds, cache stampedes, and redundant upstream I/O via SingleFlight concurrent call coalescing, StampedeShield stale-while-revalidate caching with XFetch early expiry, BatchFlight adaptive micro-batching, and deterministic key serialization. Ships dual ESM/CJS builds with Memory & Redis adapters.
+  Tech: TypeScript, Node.js, SingleFlight, SWR Caching, Redis, ESM/CJS, npm
+  Package: https://www.npmjs.com/package/flight-shield
+  GitHub: https://github.com/mayankcodes-dev/flight-shield
+  Period: 2026
+
+SpotSync (Featured)
+  Description: Type-safe full-stack geospatial camping spot discovery platform built with Node.js, Express 5, TypeScript, EJS, Bootstrap, and MapTiler 3D WebGL terrain maps. Includes multi-stage Gemini Vision AI image moderation with Cloudinary, Upstash Redis write-through caching & rate limiting, CSRF/Helmet/Joi security, offline PWA support, and Jest/Supertest coverage.
+  Tech: TypeScript, Node.js, Express, MongoDB, Upstash Redis, MapTiler, Cloudinary, Gemini AI, Docker
+  Live: https://spotsync.mayankcodes.dev/
+  GitHub: https://github.com/mayankcodes-dev/SpotSync
+  Period: 2026
 
 URL Shortener
   Description: Scalable URL management and analytics platform built with Node.js, MongoDB, and Docker.
