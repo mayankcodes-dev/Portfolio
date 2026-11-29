@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback, KeyboardEvent } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 
 /* ─── Types ─── */
 type LineType = "input" | "output" | "error" | "success" | "info" | "ai";
@@ -44,42 +44,42 @@ const HELP_TEXT = `
   ask Is Mayank available for freelance?`;
 
 const ABOUT_TEXT = `
-  Mayank Singh — Full-Stack Developer
+  Mayank Singh — Full-Stack Developer & AI Solutions Architect
   Location : Lucknow, India
   Email    : admin@mayankcodes.dev
-  Focus    : MERN stack · Next.js · TypeScript
+  Focus    : Next.js · TypeScript · MERN Stack · Serverless & AI
 
-  Builds fast, polished web products — from e-commerce
-  platforms to developer tools. Open to freelance & 
-  contract work.`;
+  SDE Intern at Sagora Healthcare building a modular HIS from
+  scratch. Builds fast, polished web & AI products — open to
+  internships, full-time roles, and freelance work.`;
 
 const SKILLS_TEXT = `
   CATEGORY        SKILLS
   ────────────────────────────────────────────────────
-  Core          : React · JavaScript · TypeScript · Node.js
-                  Next.js · Tailwind CSS
-  Backend       : Express.js · REST APIs · MongoDB · JWT
-                  Nodemailer · GraphQL
-  Databases     : MongoDB · PostgreSQL · MySQL · Redis
-                  Cloudinary · AWS S3
-  DevOps        : Git · GitHub · Vercel · Docker · Firebase
-                  GitHub Actions · NGINX
+  Core          : React · Next.js · TypeScript · Node.js
+                  Express.js · MongoDB · Tailwind CSS · DSA (510+)
+  Backend       : REST APIs · GraphQL · Socket.IO · WebRTC
+                  JWT · OAuth 2.0 · FastAPI · Prisma
+  Databases     : MongoDB · PostgreSQL · MySQL · Supabase
+                  Redis (Upstash) · Cloudinary · AWS S3 · ChromaDB
+  DevOps/Cloud  : Git · GitHub · Docker · AWS · Oracle Cloud
+                  Vercel · NGINX · PM2 · Jenkins · CI/CD
   Languages     : JavaScript(★★★★) TypeScript(★★★★)
-                  Java(★★★★) Python(★★★) C(★★★)
-  AI & Tools    : VS Code · Postman · Figma · Photoshop
-                  OpenAI API · LangChain
+                  Java(★★★★) Python(★★★) C(★★★) SQL(★★★)
+  AI & Tools    : Groq LPU · Google Gemini · Hybrid RAG · OpenAI
+                  LangChain · Three.js · Framer Motion · Postman
 
   → Run "ask <skill>" for deeper detail`;
 
 const PROJECTS_TEXT = `
   PROJECT              STACK                          LIVE
   ──────────────────────────────────────────────────────────────────
-  YoYo Rooms           React · Node.js · AWS Lambda   https://yoyo.mayankcodes.dev
-  YelpCamp             Node · Express · MongoDB        https://yelpcamp-1-wcof.onrender.com
-  Reducate University  Next.js · Tailwind              https://college-landing-page-lemon.vercel.app
-  URL Shortener        Node · Docker                   https://url-shortner-9amn.vercel.app
-  PayPilot-CodeBlitz   Next.js · Razorpay · MongoDB    https://v0-invoice-copilot-zeta.vercel.app
-  ROYSES               MERN Stack                      https://royses.vercel.app
+  YoYo Rooms           React · AWS Lambda · Stripe    https://yoyo.mayankcodes.dev/
+  ClinIQ               Next.js · Groq · Supabase      https://cliniq.mayankcodes.dev/
+  Note Keeper          React · Express · Docker       https://note-keeper-2-yvyt.onrender.com/
+  Portfolio Website    Next.js · TS · Framer · GSAP   https://mayankcodes.dev
+  YelpCamp             Node · Express · MongoDB       https://yelpcamp-1-wcof.onrender.com/
+  Reducate University  Next.js · Tailwind             https://college-landing-page-lemon.vercel.app/
 
   → Run "ask about <project>" for full details`;
 
@@ -289,6 +289,12 @@ export default function CliAssistant({ isFullScreen = false, onExitFullScreen }:
     scrollToBottom();
   }, [lines, loading, scrollToBottom]);
 
+  useEffect(() => {
+    if (!loading && typingDone) {
+      inputRef.current?.focus();
+    }
+  }, [loading, typingDone]);
+
   const focusInput = useCallback(() => {
     inputRef.current?.focus();
   }, []);
@@ -400,19 +406,16 @@ export default function CliAssistant({ isFullScreen = false, onExitFullScreen }:
   const bodyHeight = isFullScreen ? "calc(100vh - 46px)" : "600px";
 
   return (
-    <AnimatePresence>
-      <motion.div
-        initial={isFullScreen ? { opacity: 0 } : { opacity: 0, y: 24 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0 }}
-        whileInView={isFullScreen ? undefined : { opacity: 1, y: 0 }}
-        viewport={isFullScreen ? undefined : { once: true, margin: "-60px" }}
-        transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-        className={
-          isFullScreen
-            ? "fixed inset-0 z-[100] flex flex-col rounded-none antialiased"
-            : "w-full rounded-xl overflow-hidden antialiased"
-        }
+    <motion.div
+      initial={isFullScreen ? { opacity: 0 } : { opacity: 0, y: 24 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+      className={
+        isFullScreen
+          ? "fixed inset-0 z-[100] flex flex-col rounded-none antialiased"
+          : "w-full rounded-xl overflow-hidden antialiased"
+      }
         style={{
           fontFamily: "var(--font-mono, 'JetBrains Mono', 'Cascadia Code', 'Consolas', monospace)",
           border: isFullScreen ? "none" : "1px solid #2a2a2a",
@@ -532,39 +535,49 @@ export default function CliAssistant({ isFullScreen = false, onExitFullScreen }:
         >
           <Prompt />
 
-          <input
-            ref={inputRef}
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            disabled={loading || !typingDone}
-            autoComplete="off"
-            autoCorrect="off"
-            autoCapitalize="off"
-            spellCheck={false}
-            placeholder={!typingDone ? "initializing..." : loading ? "" : "type a command..."}
-            className="flex-1 bg-transparent outline-none min-w-0"
-            style={{
-              color: "#ffffff",
-              fontSize: 14,
-              caretColor: "#1eff00",
-            }}
-          />
+          <div className="relative flex-1 min-w-0 flex items-center">
+            {input === "" && (
+              <div className="pointer-events-none flex items-center gap-2 text-[14px] leading-none">
+                {!loading && typingDone && (
+                  <span
+                    className="inline-block flex-shrink-0"
+                    style={{
+                      width: 8,
+                      height: 15,
+                      background: "#1eff00",
+                      animation: "termCaret 0.9s step-end infinite",
+                      opacity: 0.85,
+                    }}
+                  />
+                )}
+                <span style={{ color: "#6b7280" }}>
+                  {!typingDone ? "initializing..." : loading ? "" : "type a command..."}
+                </span>
+              </div>
+            )}
 
-          {/* Blinking block cursor */}
-          {!loading && input === "" && (
-            <span
-              className="inline-block flex-shrink-0"
+            <input
+              ref={inputRef}
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              disabled={loading || !typingDone}
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              aria-label="Terminal command input"
+              className={`bg-transparent outline-none min-w-0 w-full ${
+                input === "" ? "absolute inset-0 opacity-0" : ""
+              }`}
               style={{
-                width: 8,
-                height: 15,
-                background: "#1eff00",
-                animation: "termCaret 0.9s step-end infinite",
-                opacity: 0.85,
+                color: "#ffffff",
+                fontSize: 14,
+                caretColor: "#1eff00",
               }}
             />
-          )}
+          </div>
         </div>
 
         {/* Keyframes */}
@@ -575,7 +588,6 @@ export default function CliAssistant({ isFullScreen = false, onExitFullScreen }:
           }
         `}</style>
       </motion.div>
-    </AnimatePresence>
   );
 }
 

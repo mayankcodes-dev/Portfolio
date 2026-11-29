@@ -85,7 +85,20 @@ async function fetchGitHubContributions(): Promise<number | null> {
     if (!res.ok) return null;
     const data = await res.json();
 
-    // data.total may be: number | { lastYear: n } | { "2025": n, "2026": n }
+    const contribs: { date: string; count: number }[] = data?.contributions ?? [];
+    if (contribs.length > 0) {
+      const now = new Date();
+      const oneYearAgo = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
+      const yearSum = contribs
+        .filter((a) => {
+          const d = new Date(a.date);
+          return d >= oneYearAgo && d <= now;
+        })
+        .reduce((s, a) => s + (typeof a.count === "number" ? a.count : 0), 0);
+      if (yearSum > 0) return yearSum;
+    }
+
+    // Fallback to data.total (number | { lastYear: n } | { "2025": n, "2026": n })
     const t = data?.total;
     if (typeof t === "number") return t > 0 ? t : null;
     if (typeof t === "object" && t !== null) {

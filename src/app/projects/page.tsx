@@ -71,7 +71,7 @@ export default function ProjectsPage() {
         <main className="min-h-screen bg-[#F5F3F0] text-[#0a0a0a]">
 
         {/* ── Hero ── */}
-        <section className="relative border-b border-neutral-100 pb-12 pt-8 md:pt-14 bg-[#EFECE7]">
+        <section className="relative border-b border-neutral-100 pb-12 pt-24 md:pt-28 bg-[#EFECE7]">
           <div className="absolute inset-0 bg-grid opacity-30 pointer-events-none" aria-hidden />
           <div className="relative z-10 mx-auto max-w-6xl px-6 md:px-8">
             <motion.div
@@ -297,7 +297,7 @@ export default function ProjectsPage() {
               transition={{ delay: 0.15 }}
               className="mt-7 flex justify-center gap-3"
             >
-              <Link href="/contact" className="btn btn-primary">
+              <Link href="/#contact" className="btn btn-primary">
                 Let&apos;s Talk →
               </Link>
               <a

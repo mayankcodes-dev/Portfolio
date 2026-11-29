@@ -16,14 +16,12 @@ function isRateLimited(ip: string): boolean {
   return false;
 }
 
-/* ─── Model fallback list ─── */
-const MODELS = [
+/* ─── Active Groq production models (ordered by quality → speed) ─── */
+const GROQ_MODELS = [
   "llama-3.3-70b-versatile",
   "llama-3.1-8b-instant",
-  "llama3-70b-8192",
-  "llama3-8b-8192",
-  "gemma2-9b-it",
-  "mixtral-8x7b-32768",
+  "openai/gpt-oss-20b",
+  "openai/gpt-oss-120b",
 ];
 
 /* ─── POST /api/assistant ─── */
@@ -65,24 +63,29 @@ export async function POST(req: NextRequest) {
   }
 
   /* 3. Prepare API keys */
-  const apiKeys = [
+  const groqKeys = [
     process.env.GROQ_API_KEY,
     process.env.GROQ_API_KEY_2,
     process.env.GROQ_API_KEY_3,
-  ].filter((key): key is string => !!key);
+  ]
+    .map((key) => key?.trim())
+    .filter((key): key is string => Boolean(key));
 
-  if (apiKeys.length === 0) {
+  const geminiKey = process.env.GEMINI_API_KEY?.trim();
+
+  if (groqKeys.length === 0 && !geminiKey) {
     return NextResponse.json(
       { error: "Assistant is temporarily unavailable. Please contact Mayank directly at admin@mayankcodes.dev" },
       { status: 503 }
     );
   }
 
-  /* 4. Try each (key × model) combination until one succeeds */
-  for (const apiKey of apiKeys) {
-    for (const model of MODELS) {
+  /* 4. Try each Groq (key × model) combination */
+  let sawAuthError = false;
+
+  for (const apiKey of groqKeys) {
+    for (const model of GROQ_MODELS) {
       try {
-        console.log(`[assistant] Trying model=${model} key=${apiKey.slice(-6)}`);
         const groqRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
           method: "POST",
           headers: {
@@ -105,28 +108,64 @@ export async function POST(req: NextRequest) {
           const data = await groqRes.json();
           const response: string =
             data?.choices?.[0]?.message?.content?.trim() ?? "No response received.";
-          console.log(`[assistant] Success: model=${model}`);
           return NextResponse.json({ response });
         }
 
         const errBody = await groqRes.text().catch(() => "");
         console.warn(`[assistant] model=${model} status=${groqRes.status} body=${errBody.slice(0, 120)}`);
 
-        // 401 = bad key → try next key (break inner model loop)
-        if (groqRes.status === 401 || groqRes.status === 403) break;
-
-        // 404 / 400 on model → try next model
-        // 429 / 5xx → try next model or next key
-        // continue to next model
+        if (groqRes.status === 401 || groqRes.status === 403) {
+          sawAuthError = true;
+          break;
+        }
       } catch (err) {
         console.error(`[assistant] Network error model=${model}:`, err);
-        // Network error → try next model
       }
     }
   }
 
+  /* 5. Optional Gemini fallback if GEMINI_API_KEY is configured */
+  if (geminiKey) {
+    try {
+      const geminiRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: PORTFOLIO_CONTEXT }] },
+            contents: [{ role: "user", parts: [{ text: query }] }],
+            generationConfig: { maxOutputTokens: 220, temperature: 0.6 },
+          }),
+        }
+      );
+
+      if (geminiRes.ok) {
+        const data = await geminiRes.json();
+        const response: string =
+          data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ?? "";
+        if (response) {
+          return NextResponse.json({ response });
+        }
+      } else {
+        const errBody = await geminiRes.text().catch(() => "");
+        console.warn(`[assistant] gemini status=${geminiRes.status} body=${errBody.slice(0, 120)}`);
+      }
+    } catch (err) {
+      console.error("[assistant] Network error gemini:", err);
+    }
+  }
+
+  if (sawAuthError) {
+    console.error("[assistant] All configured Groq API keys failed authentication (401/403). Update GROQ_API_KEY.");
+  }
+
   return NextResponse.json(
-    { error: "Assistant is unavailable right now. Please try again in a moment or reach out at admin@mayankcodes.dev" },
+    {
+      error: sawAuthError
+        ? "Assistant API key needs renewal by the site owner. Meanwhile, try built-in commands (about, skills, projects, contact) or email admin@mayankcodes.dev"
+        : "Assistant is unavailable right now. Please try again in a moment or reach out at admin@mayankcodes.dev",
+    },
     { status: 503 }
   );
 }

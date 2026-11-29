@@ -143,23 +143,24 @@ export default function ProjectsSection() {
 
       </div>
 
-      {/* Sticky stacking project rows — no inner padding so cards flush-stack */}
+      {/* Sticky stacking project rows — opaque section bg so stacked rows cover cleanly */}
       <div className="relative">
         {pinnedProjects.map((project, i) => (
           <div
             key={project.id}
+            className={`relative md:sticky bg-[#EFECE7] ${i > 0 ? "border-t border-neutral-200/70" : ""}`}
             style={{
-              position: "sticky",
-              top: `${64 + i * 2}px`,
+              top: `${80 + i * 6}px`,
               zIndex: i + 1,
             }}
           >
+            <div className="absolute inset-0 bg-grid opacity-30 pointer-events-none" aria-hidden />
             <motion.article
               initial={{ opacity: 0, y: 40 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-60px" }}
               transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-              className="mx-auto max-w-5xl px-6 md:px-8 pb-16 md:pb-20 pt-10 md:pt-12 flex flex-col md:flex-row gap-8 md:gap-12"
+              className="relative z-10 mx-auto max-w-5xl px-6 md:px-8 pb-16 md:pb-20 pt-10 md:pt-12 flex flex-col md:flex-row gap-8 md:gap-12"
             >
 
               {/* ── Image panel ── */}

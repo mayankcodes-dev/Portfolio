@@ -1,12 +1,10 @@
-﻿﻿"use client";
+"use client";
 
 import { useLayoutEffect, useRef, useEffect, useState } from "react";
 import { motion, useInView, AnimatePresence } from "framer-motion";
-import Link from "next/link";
 import Image from "next/image";
 import gsap from "gsap";
-import { ScrollToPlugin } from "gsap/ScrollToPlugin";
-import { ArrowRight, Award, Mail, MapPin, ExternalLink, Copy, Check, Terminal, VolumeX } from "lucide-react";
+import { ArrowRight, Award, Mail, MapPin, ExternalLink, Copy, Check, Terminal } from "lucide-react";
 import { useHeroStats } from "@/hooks/use-hero-stats";
 import Navbar from "@/components/navbar";
 import { Footer } from "@/components/sections/footer";
@@ -26,12 +24,7 @@ const LeetCodeCalendar = dynamic(
   { ssr: false, loading: () => <div className="rounded-xl border border-neutral-200 bg-[#F5F3F0] shadow-sm h-[172px] animate-pulse mb-6" /> }
 );
 
-
-
-
-gsap.registerPlugin(ScrollToPlugin);
-
-/* â”€â”€â”€ Socials â”€â”€â”€ */
+/* ─── Socials ─── */
 const SOCIALS = [
   {
     href: "https://github.com/mayankcodes-dev",
@@ -71,13 +64,13 @@ const SOCIALS = [
   },
 ];
 
-/* â”€â”€â”€ Fade-up variant helper â”€â”€â”€ */
+/* ─── Fade-up variant helper ─── */
 const fadeUp = (delay = 0) => ({
   hidden: { opacity: 0, y: 20 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1] as const, delay } },
 });
 
-/* â”€â”€â”€ CountUp hook â”€â”€â”€ */
+/* ─── CountUp hook ─── */
 function useCountUp(target: number, duration = 1400, trigger = true) {
   const [count, setCount] = useState(0);
   useEffect(() => {
@@ -100,7 +93,7 @@ function useCountUp(target: number, duration = 1400, trigger = true) {
   return count;
 }
 
-/* â”€â”€â”€ Section wrapper (scroll-triggered) â”€â”€â”€ */
+/* ─── Section wrapper (scroll-triggered) ─── */
 function Section({ children, className = "", id }: { children: React.ReactNode; className?: string; id?: string }) {
   const ref = useRef<HTMLElement>(null);
   const inView = useInView(ref, { once: true, margin: "-80px" });
@@ -157,24 +150,28 @@ export default function Home() {
       const ce = e as CustomEvent;
       setIsTerminalFullScreen(ce.detail === true ? true : (prev: boolean) => !prev);
     };
-    window.addEventListener('toggle-terminal-fullscreen', handler);
-    return () => window.removeEventListener('toggle-terminal-fullscreen', handler);
+    window.addEventListener("toggle-terminal-fullscreen", handler);
+    return () => window.removeEventListener("toggle-terminal-fullscreen", handler);
   }, []);
 
   useEffect(() => {
     if (!loaderDone) return;
-    const audio = new Audio('/music.mp3');
+    const audio = new Audio("/music.mp3");
     audio.loop = true;
     audio.volume = 0.35;
     audioRef.current = audio;
     audio.play().then(() => setMusicPlaying(true)).catch(() => setMusicPlaying(false));
-    return () => { audio.pause(); audio.src = ''; };
+    return () => { audio.pause(); audio.src = ""; };
   }, [loaderDone]);
 
   const toggleMusic = () => {
     if (!audioRef.current) return;
-    if (musicPlaying) { audioRef.current.pause(); setMusicPlaying(false); }
-    else { audioRef.current.play().catch(() => {}); setMusicPlaying(true); }
+    if (musicPlaying) {
+      audioRef.current.pause();
+      setMusicPlaying(false);
+    } else {
+      audioRef.current.play().then(() => setMusicPlaying(true)).catch(() => {});
+    }
   };
 
   // Animated stat counters (count up from 0 when data loads, element is in view, and loader finishes)
@@ -201,19 +198,16 @@ export default function Home() {
     }
   }, []);
 
-  const scrollTo = (id: string) =>
-    gsap.to(window, { duration: 1, ease: "power2.inOut", scrollTo: { y: `#${id}`, offsetY: 80 } });
-
   return (
-    <div ref={rootRef} className="w-full bg-black overflow-x-hidden">
+    <div ref={rootRef} className="w-full bg-black overflow-x-clip">
       <Navbar />
-      {/* â”€â”€ White content wrapper â€” scales via CSS scroll-driven animation â”€â”€ */}
+      {/* ── White content wrapper — scales via CSS scroll-driven animation ── */}
       <div
-        className="relative w-full bg-[#F5F3F0] text-[#0a0a0a] overflow-hidden footer-scale-wrapper"
+        className="relative w-full bg-[#F5F3F0] text-[#0a0a0a] overflow-clip footer-scale-wrapper"
         style={{ transformOrigin: "bottom center" }}
       >
 
-      {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ HERO â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ══════════════════════════ HERO ══════════════════════════ */}
       <main
         id="hero"
         className="relative w-full bg-[#F5F3F0]"
@@ -224,11 +218,11 @@ export default function Home() {
 
         {/* Main grid: [sidebar] | content | photo */}
         <div
-          className="relative mx-auto max-w-[1600px] grid grid-cols-1 lg:grid-cols-[500px_1fr] xl:grid-cols-[72px_540px_1fr]"
+          className="relative mx-auto max-w-[1600px] grid grid-cols-1 lg:grid-cols-[530px_1fr] xl:grid-cols-[72px_580px_1fr]"
           style={{ minHeight: "100dvh" }}
         >
 
-          {/* â”€â”€ SIDEBAR â€” vertical labels & line (xl+ only) â”€â”€ */}
+          {/* ── SIDEBAR — vertical labels & line (xl+ only) ── */}
           <div className="hidden xl:flex flex-col items-center justify-center border-r border-neutral-100 select-none font-mono relative" style={{ height: "100dvh", position: "sticky", top: 0 }}>
             <div className="flex flex-col items-center gap-24">
               {/* Static label */}
@@ -241,8 +235,8 @@ export default function Home() {
             </div>
           </div>
 
-          {/* â”€â”€ CONTENT COLUMN â”€â”€ */}
-          <div ref={heroRightRef} className="flex flex-col justify-between pt-32 pb-12 lg:pt-40 lg:pb-16 z-10 px-8 md:px-14 lg:pl-14 lg:pr-8 xl:pl-16 xl:pr-10 relative h-full">
+          {/* ── CONTENT COLUMN ── */}
+          <div ref={heroRightRef} className="flex flex-col justify-between pt-32 pb-12 lg:pt-40 lg:pb-16 z-10 px-6 sm:px-8 md:px-14 lg:pl-14 lg:pr-8 xl:pl-16 xl:pr-10 relative h-full">
             <div className="flex-1 flex flex-col justify-center">
               {/* Live stats row */}
               <motion.div
@@ -250,11 +244,11 @@ export default function Home() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.7, delay: 0.4, ease: [0.16, 1, 0.3, 1] }}
-                className="flex justify-between gap-4 mb-12 lg:mb-16 max-w-[180px] sm:max-w-[210px]"
+                className="flex justify-between gap-4 mb-12 lg:mb-16 max-w-[200px] sm:max-w-[220px]"
               >
                 <div className="flex flex-col group cursor-default">
                   <span className="text-4xl md:text-5xl font-extrabold tracking-tight text-[#0a0a0a] leading-none tabular-nums">
-                    {stats.loading ? "â€”" : problemsCount}
+                    {stats.loading ? "—" : problemsCount}
                   </span>
                   <span className="text-[12.5px] font-sans text-neutral-400 uppercase tracking-[0.18em] mt-2">
                     DSA Solved
@@ -262,7 +256,7 @@ export default function Home() {
                 </div>
                 <div className="flex flex-col group cursor-default">
                   <span className="text-4xl md:text-5xl font-extrabold tracking-tight text-[#0a0a0a] leading-none tabular-nums">
-                    {stats.loading ? "â€”" : contributionsCount}
+                    {stats.loading ? "—" : contributionsCount}
                   </span>
                   <span className="text-[12.5px] font-sans text-neutral-400 uppercase tracking-[0.18em] mt-2">
                     Contributions
@@ -277,7 +271,7 @@ export default function Home() {
                 transition={{ duration: 1, delay: 0.6, ease: [0.16, 1, 0.3, 1] }}
               >
                 <h1
-                  className="font-black tracking-[-0.04em] leading-[0.88] text-[#0a0a0a] select-none text-[8.5rem] sm:text-[10rem] md:text-[11rem] lg:text-[12rem] xl:text-[13.5rem]"
+                  className="font-black tracking-[-0.04em] leading-[0.88] text-[#0a0a0a] select-none text-[clamp(4.75rem,18vw,8.5rem)] sm:text-[10rem] md:text-[11rem] lg:text-[12rem] xl:text-[13.5rem]"
                 >
                   Hello.{" "}
                   {/* Show wave only when photo column is hidden (< lg) */}
@@ -290,7 +284,7 @@ export default function Home() {
                       marginBottom: "0.06em",
                     }}
                   >
-                    ðŸ‘‹
+                    👋
                   </span>
                 </h1>
               </motion.div>
@@ -300,7 +294,7 @@ export default function Home() {
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.7, delay: 0.9, ease: [0.16, 1, 0.3, 1] }}
-                className="mt-6 text-neutral-500 text-base md:text-lg leading-relaxed font-sans font-light whitespace-nowrap"
+                className="mt-6 text-neutral-500 text-base md:text-[17px] xl:text-lg leading-relaxed font-sans font-light sm:whitespace-nowrap"
               >
                 I&apos;m Mayank, a software tinkerer obsessed with the craft.
               </motion.p>
@@ -334,10 +328,9 @@ export default function Home() {
                 ))}
               </motion.div>
             </div>
+          </div>
 
-                      </div>
-
-          {/* â”€â”€ PHOTO COLUMN â€” sticky, fills viewport height â”€â”€ */}
+          {/* ── PHOTO COLUMN — sticky, fills viewport height ── */}
           <div
             ref={heroPhotoRef}
             className="relative hidden lg:block group/hero cursor-none"
@@ -354,7 +347,7 @@ export default function Home() {
               {/* Layer 1: Base Grayscale Image */}
               <Image
                 src="/images/mayank-hero-cropped.webp"
-                alt="Mayank â€” Base Grayscale"
+                alt="Mayank — Base Grayscale"
                 fill
                 priority
                 sizes="(max-width: 1024px) 0px, 60vw"
@@ -371,7 +364,7 @@ export default function Home() {
               >
                 <Image
                   src="/images/mayank-hero-cropped.webp"
-                  alt="Mayank â€” Colorful Spotlight"
+                  alt="Mayank — Colorful Spotlight"
                   fill
                   priority
                   sizes="(max-width: 1024px) 0px, 60vw"
@@ -383,14 +376,14 @@ export default function Home() {
                 />
               </div>
 
-              {/* Left edge gradient â€” blends into warm white (matches page bg #F5F3F0) */}
+              {/* Left edge gradient — blends into warm white (matches page bg #F5F3F0) */}
               <div className="absolute inset-y-0 left-0 w-40 bg-gradient-to-r from-[#F5F3F0] to-transparent z-10 pointer-events-none" />
               {/* Bottom fade */}
               <div className="absolute inset-x-0 bottom-0 h-44 z-10 pointer-events-none" style={{ background: "linear-gradient(to top, #F5F3F0 0%, rgba(245,243,240,0.7) 60%, transparent 100%)" }} />
-              {/* Top fade â€” subtle */}
+              {/* Top fade — subtle */}
               <div className="absolute inset-x-0 top-0 h-12 z-10 pointer-events-none" style={{ background: "linear-gradient(to bottom, rgba(245,243,240,0.4) 0%, transparent 100%)" }} />
 
-              {/* Year label â€” top right */}
+              {/* Year label — top right */}
               <div className="absolute top-6 right-6 z-20 font-mono text-[10px] text-neutral-400 uppercase tracking-widest">
                 2026
               </div>
@@ -399,10 +392,10 @@ export default function Home() {
         </div>
       </main>
 
-      {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• SKILLS â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
+      {/* ══════════════════════════ SKILLS ══════════════════════════ */}
       <SkillsSection />
 
-      {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• DEV ACTIVITY â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
+      {/* ══════════════════════════ DEV ACTIVITY ══════════════════════════ */}
       <Section className="border-t border-neutral-100 bg-[#F5F3F0]" id="github-activity">
         <div className="mx-auto max-w-6xl px-6 md:px-8 py-16 md:py-20">
           <motion.div variants={fadeUp(0)} className="mb-10 flex items-end justify-between gap-4">
@@ -418,7 +411,6 @@ export default function Home() {
                   className="text-[#0a0a0a] font-medium hover:underline underline-offset-2">Codolio</a>
               </p>
             </div>
-            
           </motion.div>
 
           {/* GitHub heatmap */}
@@ -426,16 +418,15 @@ export default function Home() {
             <GitHubCalendar />
           </motion.div>
 
-          {/* LeetCode heatmap â€” same card, same renderer, different theme */}
+          {/* LeetCode heatmap — same card, same renderer, different theme */}
           <motion.div variants={fadeUp(0.15)} className="mb-6">
             <LeetCodeCalendar />
           </motion.div>
 
-          {/* LeetCode stats card */}
+          {/* DSA & GitHub summary cards */}
           <motion.div variants={fadeUp(0.2)} className="grid sm:grid-cols-2 gap-4">
             {/* Solved count */}
             <motion.div variants={fadeUp(0.2)} whileHover={{ y: -3, transition: { duration: 0.2 } }} className="rounded-xl border border-neutral-200 bg-[#F5F3F0] p-5 shadow-sm flex items-center transition-shadow hover:shadow-md">
-
               <div>
                 <p className="text-xs text-neutral-400 font-mono uppercase tracking-widest mb-0.5">DSA Solved</p>
                 <p className="text-2xl font-extrabold text-[#0a0a0a]">{stats.problems}</p>
@@ -447,7 +438,6 @@ export default function Home() {
 
             {/* GitHub contributions count */}
             <motion.div variants={fadeUp(0.25)} whileHover={{ y: -3, transition: { duration: 0.2 } }} className="rounded-xl border border-neutral-200 bg-[#F5F3F0] p-5 shadow-sm flex items-center transition-shadow hover:shadow-md">
-
               <div>
                 <p className="text-xs text-neutral-400 font-mono uppercase tracking-widest mb-0.5">GitHub</p>
                 <p className="text-2xl font-extrabold text-[#0a0a0a]">{stats.contributions}</p>
@@ -460,12 +450,10 @@ export default function Home() {
         </div>
       </Section>
 
-      {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• PROJECTS â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
+      {/* ══════════════════════════ PROJECTS ══════════════════════════ */}
       <ProjectsSection />
 
-      
-
-      {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• CERTIFICATIONS â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
+      {/* ══════════════════════════ CERTIFICATIONS ══════════════════════════ */}
       <Section className="relative border-t border-neutral-100 bg-[#EFECE7]" id="certs">
         <div className="absolute inset-0 bg-grid opacity-30 pointer-events-none" aria-hidden />
         <div className="relative mx-auto max-w-6xl px-6 md:px-8 py-20 md:py-28 z-10">
@@ -512,7 +500,7 @@ export default function Home() {
                     {cert.title}
                   </p>
                   <p className="mt-1 text-xs text-neutral-500 font-mono">
-                    {cert.issuer} Â· {cert.date}
+                    {cert.issuer} &middot; {cert.date}
                   </p>
                 </div>
               </motion.a>
@@ -532,12 +520,12 @@ export default function Home() {
         </div>
       </Section>
 
-      {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• CONTACT CTA â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
+      {/* ══════════════════════════ CONTACT CTA ══════════════════════════ */}
       <Section id="contact" className="border-t border-neutral-100 bg-[#EFECE7]">
         <div className="mx-auto max-w-6xl px-6 md:px-8 py-24 md:py-32">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
 
-            {/* â”€â”€ Left: copy + action buttons inside matching Bento Card â”€â”€ */}
+            {/* ── Left: copy + action buttons inside matching Bento Card ── */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -546,7 +534,7 @@ export default function Home() {
             >
               <p className="eyebrow mb-4">Let&apos;s connect</p>
               <h2 className="font-extrabold tracking-tighter text-[#0a0a0a]" style={{ fontSize: "clamp(2rem, 5vw, 3.5rem)" }}>
-                Ready to build<br />something great?
+                Ready to build{" "}<br />something great?
               </h2>
               <p className="mt-5 text-neutral-500 text-base leading-relaxed max-w-md">
                 Excited to connect with the amazing folks &amp; builders out there.
@@ -554,7 +542,7 @@ export default function Home() {
 
               {/* Buttons: Email Copy + WhatsApp Chat */}
               <div className="mt-8 flex flex-wrap gap-3">
-                {/* Email button â€” hover copy scroll animation, no default mailto launch */}
+                {/* Email button — hover copy scroll animation, no default mailto launch */}
                 <button
                   onClick={copyEmail}
                   className="group relative block h-[48px] w-[260px] overflow-hidden rounded-xl border border-[#0a0a0a] bg-[#0a0a0a] text-white text-sm font-semibold shadow-sm transition-colors hover:bg-neutral-800 text-left cursor-pointer"
@@ -584,7 +572,7 @@ export default function Home() {
                   </div>
                 </button>
 
-                {/* WhatsApp button â€” green */}
+                {/* WhatsApp button — green */}
                 <a
                   href="https://wa.me/message/4BKKNWXBQUQ7G1"
                   target="_blank"
@@ -600,7 +588,7 @@ export default function Home() {
               </div>
             </motion.div>
 
-            {/* â”€â”€ Right: Google Map â”€â”€ */}
+            {/* ── Right: Google Map ── */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -630,7 +618,7 @@ export default function Home() {
                 className="relative overflow-hidden rounded-2xl border border-neutral-200 shadow-sm"
                 style={{ height: "380px" }}
               >
-                {/* Blue glowing pulse â€” centered on embed location */}
+                {/* Blue glowing pulse — centered on embed location */}
                 <div
                   aria-hidden
                   className="absolute z-10 pointer-events-none flex items-center justify-center size-10"
@@ -641,7 +629,7 @@ export default function Home() {
                 </div>
 
                 <iframe
-                  title="Mayank's location â€” Krishna Nagar, Lucknow"
+                  title="Mayank's location — Krishna Nagar, Lucknow"
                   src="https://www.google.com/maps/embed?pb=!1m14!1m12!1m3!1d14245.368439659092!2d80.88758535!3d26.797233399999996!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!5e0!3m2!1sen!2sin!4v1777930972403!5m2!1sen!2sin"
                   width="100%"
                   height="100%"
@@ -672,23 +660,23 @@ export default function Home() {
       {/* Music toggle button - above terminal launcher */}
       <button
         className="hidden md:flex fixed bottom-[4.75rem] right-6 z-40 items-center justify-center h-12 w-12 rounded-full bg-[#0a0a0a] text-white shadow-lg hover:bg-neutral-800 hover:scale-105 transition-all duration-200 border border-neutral-700/60"
-        title={musicPlaying ? 'Pause music' : 'Play music'}
-        aria-label={musicPlaying ? 'Pause background music' : 'Play background music'}
+        title={musicPlaying ? "Pause music" : "Play music"}
+        aria-label={musicPlaying ? "Pause background music" : "Play background music"}
         onClick={toggleMusic}
       >
         {musicPlaying ? (
           <span className="flex items-end gap-[2px] h-5">
-            <span className="w-[3px] bg-white rounded-sm" style={{height:'60%',animation:'musicBar1 0.8s ease-in-out infinite'}} />
-            <span className="w-[3px] bg-white rounded-sm" style={{height:'100%',animation:'musicBar2 0.8s ease-in-out 0.15s infinite'}} />
-            <span className="w-[3px] bg-white rounded-sm" style={{height:'75%',animation:'musicBar1 0.8s ease-in-out 0.3s infinite'}} />
-            <span className="w-[3px] bg-white rounded-sm" style={{height:'50%',animation:'musicBar2 0.8s ease-in-out 0.45s infinite'}} />
+            <span className="w-[3px] bg-white rounded-sm" style={{ height: "60%", animation: "musicBar1 0.8s ease-in-out infinite" }} />
+            <span className="w-[3px] bg-white rounded-sm" style={{ height: "100%", animation: "musicBar2 0.8s ease-in-out 0.15s infinite" }} />
+            <span className="w-[3px] bg-white rounded-sm" style={{ height: "75%", animation: "musicBar1 0.8s ease-in-out 0.3s infinite" }} />
+            <span className="w-[3px] bg-white rounded-sm" style={{ height: "50%", animation: "musicBar2 0.8s ease-in-out 0.45s infinite" }} />
           </span>
         ) : (
           <span className="flex items-end gap-[2px] h-5">
-            <span className="w-[3px] bg-white rounded-sm" style={{height:'60%'}} />
-            <span className="w-[3px] bg-white rounded-sm" style={{height:'100%'}} />
-            <span className="w-[3px] bg-white rounded-sm" style={{height:'75%'}} />
-            <span className="w-[3px] bg-white rounded-sm" style={{height:'50%'}} />
+            <span className="w-[3px] bg-white rounded-sm" style={{ height: "60%" }} />
+            <span className="w-[3px] bg-white rounded-sm" style={{ height: "100%" }} />
+            <span className="w-[3px] bg-white rounded-sm" style={{ height: "75%" }} />
+            <span className="w-[3px] bg-white rounded-sm" style={{ height: "50%" }} />
           </span>
         )}
       </button>
@@ -698,7 +686,7 @@ export default function Home() {
         className="hidden md:flex fixed bottom-6 right-6 z-40 items-center justify-center h-12 w-12 rounded-full bg-[#0a0a0a] text-white shadow-lg hover:bg-neutral-800 hover:scale-105 transition-all duration-200 border border-neutral-700/60"
         title="Open AI Terminal"
         aria-label="Open AI Terminal fullscreen"
-        onClick={() => window.dispatchEvent(new CustomEvent('toggle-terminal-fullscreen', { detail: true }))}
+        onClick={() => window.dispatchEvent(new CustomEvent("toggle-terminal-fullscreen", { detail: true }))}
       >
         <Terminal className="size-5" />
       </button>

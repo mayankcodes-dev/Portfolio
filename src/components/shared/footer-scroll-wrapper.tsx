@@ -16,10 +16,10 @@ interface Props {
  */
 export default function FooterScrollWrapper({ children, footer, className = "" }: Props) {
   return (
-    <div className="w-full bg-black overflow-x-hidden">
+    <div className="w-full bg-black overflow-x-clip">
       {/* White content — scales via CSS scroll-driven animation */}
       <div
-        className={`relative w-full bg-[#F5F3F0] text-[#0a0a0a] overflow-hidden footer-scale-wrapper ${className}`}
+        className={`relative w-full bg-[#F5F3F0] text-[#0a0a0a] overflow-clip footer-scale-wrapper ${className}`}
         style={{ transformOrigin: "bottom center" }}
       >
         {children}

@@ -120,7 +120,7 @@ export default function About() {
         {/* ---- HERO ---- */}
         <section className="relative bg-[#EFECE7]">
           <div className="absolute inset-0 bg-grid opacity-30 pointer-events-none" aria-hidden />
-          <div className="relative z-10 mx-auto max-w-4xl px-6 md:px-8 pb-12 pt-8 md:pt-16">
+          <div className="relative z-10 mx-auto max-w-4xl px-6 md:px-8 pb-12 pt-24 md:pt-28">
             <motion.div
               initial="hidden"
             animate="visible"
@@ -164,7 +164,7 @@ export default function About() {
                 <Download className="size-4" />
                 Download Resume
               </a>
-              <Link href="/contact" className="btn btn-outline">
+              <Link href="/#contact" className="btn btn-outline">
                 Let&apos;s work together
                 <ArrowRight className="size-4" />
               </Link>
@@ -307,7 +307,7 @@ export default function About() {
             </div>
 
             <motion.div variants={fadeUp(0.3)} className="mt-6">
-              <Link href="/certifications" className="btn btn-outline btn-sm">
+              <Link href="/#certs" className="btn btn-outline btn-sm">
                 <Award className="size-4" />
                 View all {certificates.length} certificates
                 <ArrowRight className="size-4" />
@@ -327,7 +327,7 @@ export default function About() {
                 { label: "GitHub",   href: "https://github.com/mayankcodes-dev"             },
                 { label: "LinkedIn", href: "https://www.linkedin.com/in/mayankcodes-dev/"   },
                 { label: "LeetCode", href: "https://leetcode.com/u/mayankcodes-dev/"        },
-                { label: "Hashnode", href: "https://hashnode.com/@coderMayank"            },
+                { label: "Hashnode", href: "https://mayankcodes-dev.hashnode.dev/"       },
               ].map(({ label, href }) => (
                 <a key={label} href={href} target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-sm">
                   <ExternalLink className="size-3.5" />
