@@ -12,6 +12,10 @@ const nextConfig = {
     root: __dirname,
   },
 
+  experimental: {
+    agentUpgrade: "security",
+  },
+
   images: {
     /* Serve AVIF first, fall back to WebP — both are far smaller than PNG/JPEG */
     formats: ["image/avif", "image/webp"],
