@@ -128,7 +128,7 @@ export default function Home() {
   const stats = useHeroStats();
 
   const statsRef = useRef<HTMLDivElement>(null);
-  const statsInView = useInView(statsRef, { once: true, margin: "-50px" });
+  const statsInView = useInView(statsRef, { once: true });
 
   const [loaderDone, setLoaderDone] = useState(false);
   const [emailCopied, setEmailCopied] = useState(false);

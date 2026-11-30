@@ -30,7 +30,7 @@ export function useHeroStats(): HeroStats {
     const timeout = setTimeout(() => controller.abort(), 8000);
 
     // Single fetch — /api/stats returns both dsa + github in one request
-    fetch("/api/stats", { signal: controller.signal })
+    fetch("/api/stats", { cache: "no-store", signal: controller.signal })
       .then((r) => (r.ok ? r.json() : null))
       .then((data: {
         dsa?: { totalSolved?: number };

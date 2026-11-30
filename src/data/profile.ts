@@ -5,21 +5,23 @@
  */
 
 export const STATS_FALLBACK = {
-  dsaTotalSolved: 510,
-  dsaEasy: 154,
-  dsaMedium: 211,
-  dsaHard: 63,
-  dsaActiveDays: 237,
-  dsaCurrentStreak: 102,
-  dsaMaxStreak: 129,
+  dsaTotalSolved: 619,
+  dsaEasy: 199,
+  dsaMedium: 251,
+  dsaHard: 76,
+  dsaActiveDays: 278,
+  dsaCurrentStreak: 136,
+  dsaMaxStreak: 136,
   dsaPlatforms: {
-    leetcode: 385,
-    codechef: 79,
-    geeksforgeeks: 42,
-    atcoder: 3,
-    codeforces: 1,
+    leetcode: 431,
+    codestudio: 19,
+    geeksforgeeks: 76,
+    codechef: 87,
+    codeforces: 2,
+    hackerrank: 4,
+    atcoder: 0,
   },
-  githubTotalContributions: 1369,
+  githubTotalContributions: 1518,
 };
 
 export interface ExperienceItem {

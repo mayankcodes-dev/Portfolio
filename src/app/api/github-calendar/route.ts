@@ -13,7 +13,7 @@ import { NextResponse } from "next/server";
  */
 
 const USERNAME  = "mayankcodes-dev";
-const REVALIDATE = 3600; // 1 hour
+const REVALIDATE = 300; // 5 minutes — keep heatmap synced closely with hero stats
 
 export async function GET() {
   try {
