@@ -11,7 +11,10 @@ export interface Project {
   isPinned: boolean;
   type: "personal" | "freelance" | "group";
   period?: string;
-  tags?: Array<"full-stack" | "landing" | "dashboard">;
+  tags?: Array<"full-stack" | "landing" | "dashboard" | "open-source">;
+  packageName?: string;
+  packageVersion?: string;
+  installCommand?: string;
 }
 
 export const projects: Project[] = [
@@ -145,6 +148,10 @@ export const projects: Project[] = [
     isPinned: true,
     type: "personal",
     period: "2026",
+    tags: ["open-source"],
+    packageName: "flight-shield",
+    packageVersion: "3.4.1",
+    installCommand: "npm install flight-shield",
   },
   {
     id: "spotsync",

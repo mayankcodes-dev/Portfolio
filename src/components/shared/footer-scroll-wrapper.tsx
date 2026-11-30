@@ -29,30 +29,6 @@ export default function FooterScrollWrapper({ children, footer, className = "" }
       <div className="footer-trigger">
         {footer}
       </div>
-
-      <style>{`
-        @supports (animation-timeline: scroll()) {
-          .footer-scale-wrapper {
-            animation: footer-shrink linear both;
-            animation-timeline: scroll(root);
-            animation-range: calc(100vh * 0) calc(100% - 0px);
-          }
-
-          @keyframes footer-shrink {
-            0%   { scale: 1;    border-radius: 0; }
-            85%  { scale: 1;    border-radius: 0; }
-            100% { scale: 0.82; border-radius: 0 0 60px 60px; }
-          }
-        }
-
-        /* Fallback for browsers without scroll-driven animations (Firefox < 110, Safari < 18) */
-        @supports not (animation-timeline: scroll()) {
-          .footer-scale-wrapper {
-            scale: 1;
-            border-radius: 0;
-          }
-        }
-      `}</style>
     </div>
   );
 }

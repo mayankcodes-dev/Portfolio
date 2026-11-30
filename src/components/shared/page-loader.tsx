@@ -23,7 +23,7 @@ const BOOT_LINES: BootLine[] = [
   // ── Next.js startup ──
   {
     type: "out",
-    content: <><span className="text-[#bc3fbc]">▲</span> Next.js 16.2.4 (Turbopack)</>,
+    content: <><span className="text-[#bc3fbc]">▲</span> Next.js 16.4.6 (Turbopack)</>,
     delay: 2000,
   },
   { type: "out", text: "- Local:        http://localhost:3000",      delay: 2150 },

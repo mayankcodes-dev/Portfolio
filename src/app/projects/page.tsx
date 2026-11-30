@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ExternalLink, ArrowLeft, Code2, Layers } from "lucide-react";
 import ProjectModal from "@/components/shared/project-modal";
 import ProjectCover  from "@/components/shared/project-cover";
+import { NpmPackageBadge, NpmInstallCommand } from "@/components/shared/npm-package-bar";
 import type { Project } from "@/data/projects";
 
 const GithubIcon = ({ className = "" }: { className?: string }) => (
@@ -20,34 +21,26 @@ import FooterScrollWrapper from "@/components/shared/footer-scroll-wrapper";
 import { projects } from "@/data/projects";
 
 const TABS = [
-  { label: "All",           value: "all"        },
-  { label: "Full Stack",    value: "full-stack"  },
-  { label: "Dashboard",     value: "dashboard"   },
-  { label: "Mobile App",    value: "mobile-app"  },
-  { label: "Freelance",     value: "freelance"   },
-  { label: "Personal",      value: "personal"    },
-  { label: "Group",         value: "group"       },
-  { label: "Landing Pages", value: "landing"     },
+  { label: "All",               value: "all"         },
+  { label: "Full Stack",        value: "full-stack"  },
+  { label: "Open Source / npm", value: "open-source" },
+  { label: "Dashboard",         value: "dashboard"   },
+  { label: "Freelance",         value: "freelance"   },
+  { label: "Personal",          value: "personal"    },
+  { label: "Group",             value: "group"       },
+  { label: "Landing Pages",     value: "landing"     },
 ] as const;
 type TabValue = typeof TABS[number]["value"];
 
+const TAG_TABS = new Set<string>(["full-stack", "landing", "dashboard", "open-source"]);
+
 const getFiltered = (tab: TabValue) => {
-  if (tab === "all")        return projects;
-  if (tab === "full-stack") return projects.filter(p => p.tags?.includes("full-stack"));
-  if (tab === "landing")    return projects.filter(p => p.tags?.includes("landing"));
-  if (tab === "dashboard")  return projects.filter(p => p.tags?.includes("dashboard"));
-  if (tab === "mobile-app") return [];
-  return projects.filter(p => p.type === tab);
+  if (tab === "all") return projects;
+  if (TAG_TABS.has(tab)) return projects.filter((p) => p.tags?.includes(tab as NonNullable<Project["tags"]>[number]));
+  return projects.filter((p) => p.type === tab);
 };
 
-const getCount = (tab: TabValue) => {
-  if (tab === "all")        return projects.length;
-  if (tab === "full-stack") return projects.filter(p => p.tags?.includes("full-stack")).length;
-  if (tab === "landing")    return projects.filter(p => p.tags?.includes("landing")).length;
-  if (tab === "dashboard")  return projects.filter(p => p.tags?.includes("dashboard")).length;
-  if (tab === "mobile-app") return 0;
-  return projects.filter(p => p.type === tab).length;
-};
+const getCount = (tab: TabValue) => getFiltered(tab).length;
 
 const fadeUp = (delay = 0) => ({
   hidden:  { opacity: 0, y: 20 },
@@ -141,29 +134,9 @@ export default function ProjectsPage() {
             {tab === "all" ? `${sorted.length} total` : `${sorted.length} project${sorted.length !== 1 ? "s" : ""}`}
           </p>
 
-          {tab === "mobile-app" ? (
-            <div className="flex flex-col items-center justify-center py-20 text-center border border-dashed border-neutral-200 rounded-2xl bg-neutral-50/50 max-w-2xl mx-auto px-6">
-              <div className="relative flex items-center justify-center size-16 rounded-2xl bg-[#F5F3F0] border border-neutral-100 shadow-sm mb-6">
-                <Code2 className="size-8 text-[#0a0a0a]" />
-                <span className="absolute -top-1 -right-1 flex h-3 w-3">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-3 w-3 bg-amber-500"></span>
-                </span>
-              </div>
-              <h3 className="text-lg font-bold text-[#0a0a0a] mb-2">Work in Progress</h3>
-              <p className="text-neutral-500 text-sm max-w-sm leading-relaxed mb-6">
-                I am currently working on some exciting mobile applications. They will be added here as soon as they are ready!
-              </p>
-              <div className="flex gap-2">
-                <div className="h-1.5 w-1.5 rounded-full bg-[#0a0a0a] animate-bounce delay-75" />
-                <div className="h-1.5 w-1.5 rounded-full bg-[#0a0a0a] animate-bounce delay-150" />
-                <div className="h-1.5 w-1.5 rounded-full bg-[#0a0a0a] animate-bounce delay-300" />
-              </div>
-            </div>
-          ) : (
-            <AnimatePresence mode="popLayout">
-              <motion.div layout className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {sorted.map((project, idx) => (
+          <AnimatePresence mode="popLayout">
+            <motion.div layout className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {sorted.map((project, idx) => (
                   <motion.article
                     key={project.id}
                     layout
@@ -184,7 +157,13 @@ export default function ProjectsPage() {
                     aria-label={`View details for ${project.title}`}
                   >
                     {/* Badges */}
-                    <div className="absolute right-3 top-3 z-10 flex flex-col items-end gap-1.5">
+                    <div className="absolute right-3 top-3 z-10 flex flex-wrap items-center justify-end gap-1.5">
+                      {project.packageName && (
+                        <NpmPackageBadge
+                          packageName={project.packageName}
+                          fallbackVersion={project.packageVersion}
+                        />
+                      )}
                       <span className={[
                         "badge text-[10px] capitalize",
                         project.type === "freelance" ? "badge-yellow" : 
@@ -231,6 +210,13 @@ export default function ProjectsPage() {
                         )}
                       </div>
 
+                      {/* Package install command */}
+                      {project.installCommand && (
+                        <div>
+                          <NpmInstallCommand command={project.installCommand} compact />
+                        </div>
+                      )}
+
                       {/* Links */}
                       <div className="mt-auto flex items-center gap-2 pt-2">
                         {project.github && (
@@ -254,18 +240,17 @@ export default function ProjectsPage() {
                             aria-label={`View live demo of ${project.title}`}
                             onClick={(e) => e.stopPropagation()}
                           >
-                            <ExternalLink className="size-3.5" /> Live
+                            <ExternalLink className="size-3.5" /> {project.packageName ? "npm" : "Live"}
                           </a>
                         )}
                       </div>
                     </div>
                   </motion.article>
-                ))}
-              </motion.div>
-            </AnimatePresence>
-          )}
+              ))}
+            </motion.div>
+          </AnimatePresence>
 
-          {tab !== "mobile-app" && sorted.length === 0 && (
+          {sorted.length === 0 && (
             <div className="flex flex-col items-center justify-center py-24 text-center">
               <Code2 className="mb-4 size-12 text-neutral-200" />
               <p className="text-neutral-500">No projects in this category yet.</p>

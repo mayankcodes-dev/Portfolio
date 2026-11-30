@@ -6,6 +6,7 @@ import PageLoader from "@/components/shared/page-loader";
 import CustomCursor from "@/components/shared/cursor";
 import ScrollProgress from "@/components/shared/scroll-progress";
 import SmoothScroll from "@/components/shared/smooth-scroll";
+import CommandPalette from "@/components/shared/command-palette";
 import "./globals.css";
 
 /* Self-hosted via next/font — no external CSS imports needed */
@@ -139,6 +140,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <PageLoader />
         <CustomCursor />
         <ScrollProgress />
+        <CommandPalette />
         <ThemeProvider defaultTheme="light" enableSystem={false} disableTransitionOnChange>{children}</ThemeProvider>
       </body>
     </html>

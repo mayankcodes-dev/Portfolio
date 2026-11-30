@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 import { X, ExternalLink, Code2 } from "lucide-react";
+import { NpmPackageBadge, NpmInstallCommand } from "@/components/shared/npm-package-bar";
 import type { Project } from "@/data/projects";
 
 interface ProjectModalProps {
@@ -167,6 +168,12 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className={`badge text-[10px] capitalize ${badgeClass}`}>{project.type}</span>
+                    {project.packageName && (
+                      <NpmPackageBadge
+                        packageName={project.packageName}
+                        fallbackVersion={project.packageVersion}
+                      />
+                    )}
                     {project.period && (
                       <span className="font-mono text-[10px] text-neutral-400">{project.period}</span>
                     )}
@@ -212,7 +219,7 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
               </div>
 
               {/* Links */}
-              <div className="mt-6 flex flex-wrap gap-3">
+              <div className="mt-6 flex flex-wrap items-center gap-3">
                 {project.link && (
                   <motion.a
                     href={project.link}
@@ -223,7 +230,7 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
                     className="btn btn-primary btn-sm"
                   >
                     <ExternalLink className="size-3.5" />
-                    Live Demo
+                    {project.packageName ? "View on npm" : "Live Demo"}
                   </motion.a>
                 )}
                 {project.github && (
@@ -240,6 +247,9 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
                     </svg>
                     Source Code
                   </motion.a>
+                )}
+                {project.installCommand && (
+                  <NpmInstallCommand command={project.installCommand} />
                 )}
               </div>
             </div>

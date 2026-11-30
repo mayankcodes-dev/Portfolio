@@ -4,13 +4,14 @@ import { useLayoutEffect, useRef, useEffect, useState } from "react";
 import { motion, useInView, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 import gsap from "gsap";
-import { ArrowRight, Award, Mail, MapPin, ExternalLink, Copy, Check, Terminal } from "lucide-react";
+import { ArrowRight, Mail, MapPin, ExternalLink, Copy, Check, Terminal } from "lucide-react";
 import { useHeroStats } from "@/hooks/use-hero-stats";
 import Navbar from "@/components/navbar";
 import { Footer } from "@/components/sections/footer";
 import SkillsSection from "@/components/sections/skills-section";
 import ProjectsSection from "@/components/sections/projects-section";
 import CliAssistant from "@/components/sections/cli-assistant";
+import CertificateCard from "@/components/shared/certificate-card";
 import { certificates } from "@/data/certificates";
 import dynamic from "next/dynamic";
 
@@ -132,6 +133,7 @@ export default function Home() {
   const [loaderDone, setLoaderDone] = useState(false);
   const [emailCopied, setEmailCopied] = useState(false);
   const [isTerminalFullScreen, setIsTerminalFullScreen] = useState(false);
+  const [terminalCommand, setTerminalCommand] = useState<string | null>(null);
   const [musicPlaying, setMusicPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -167,10 +169,30 @@ export default function Home() {
 
   useEffect(() => {
     const handler = (e: Event) => {
-      const ce = e as CustomEvent;
-      setIsTerminalFullScreen(ce.detail === true ? true : (prev: boolean) => !prev);
+      const detail = (e as CustomEvent).detail;
+      if (detail && typeof detail === "object") {
+        if (detail.command) setTerminalCommand(String(detail.command));
+        setIsTerminalFullScreen(detail.open ?? true);
+      } else {
+        setIsTerminalFullScreen(detail === true ? true : (prev: boolean) => !prev);
+      }
     };
     window.addEventListener("toggle-terminal-fullscreen", handler);
+
+    // Handle cross-page terminal handoff from Command Palette
+    if (typeof window !== "undefined") {
+      const pendingCmd = sessionStorage.getItem("pendingTerminalCommand");
+      const pendingOpen = sessionStorage.getItem("pendingTerminalOpen");
+      if (pendingCmd) {
+        sessionStorage.removeItem("pendingTerminalCommand");
+        setTerminalCommand(pendingCmd);
+        setIsTerminalFullScreen(true);
+      } else if (pendingOpen) {
+        sessionStorage.removeItem("pendingTerminalOpen");
+        setIsTerminalFullScreen(true);
+      }
+    }
+
     return () => window.removeEventListener("toggle-terminal-fullscreen", handler);
   }, []);
 
@@ -496,36 +518,7 @@ export default function Home() {
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {certificates.map((cert, i) => (
-              <motion.a
-                key={cert.id}
-                href={cert.credentialUrl ?? "#"}
-                target="_blank"
-                rel="noopener noreferrer"
-                variants={fadeUp(i * 0.06)}
-                whileHover={{ y: -3 }}
-                className="card-eng group flex items-start gap-4 p-5 transition-shadow hover:shadow-md"
-              >
-                <div className="grid size-10 flex-shrink-0 place-items-center rounded-lg bg-white border border-neutral-200 overflow-hidden">
-                  {cert.issuerLogo ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={cert.issuerLogo}
-                      alt={cert.issuer}
-                      className="size-6 object-contain"
-                    />
-                  ) : (
-                    <Award className="size-4 text-neutral-600" />
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <p className="font-semibold text-[#0a0a0a] text-sm leading-snug group-hover:underline underline-offset-2 line-clamp-2">
-                    {cert.title}
-                  </p>
-                  <p className="mt-1 text-xs text-neutral-500 font-mono">
-                    {cert.issuer} &middot; {cert.date}
-                  </p>
-                </div>
-              </motion.a>
+              <CertificateCard key={cert.id} cert={cert} variants={fadeUp(i * 0.06)} />
             ))}
           </div>
 
@@ -681,7 +674,7 @@ export default function Home() {
 
       {/* Music toggle button - above terminal launcher */}
       <button
-        className="hidden md:flex fixed bottom-[4.75rem] right-6 z-40 items-center justify-center h-12 w-12 rounded-full bg-[#0a0a0a] text-white shadow-lg hover:bg-neutral-800 hover:scale-105 transition-all duration-200 border border-neutral-700/60"
+        className="flex fixed bottom-[4.25rem] md:bottom-[4.75rem] right-4 md:right-6 z-40 items-center justify-center h-11 w-11 md:h-12 md:w-12 rounded-full bg-[#0a0a0a] text-white shadow-lg hover:bg-neutral-800 hover:scale-105 transition-all duration-200 border border-neutral-700/60"
         title={musicPlaying ? "Pause music" : "Play music"}
         aria-label={musicPlaying ? "Pause background music" : "Play background music"}
         onClick={toggleMusic}
@@ -701,9 +694,9 @@ export default function Home() {
         </span>
       </button>
 
-      {/* Desktop-only Terminal launcher - bottom-right */}
+      {/* Terminal launcher - bottom-right (mobile + desktop) */}
       <button
-        className="hidden md:flex fixed bottom-6 right-6 z-40 items-center justify-center h-12 w-12 rounded-full bg-[#0a0a0a] text-white shadow-lg hover:bg-neutral-800 hover:scale-105 transition-all duration-200 border border-neutral-700/60"
+        className="flex fixed bottom-4 md:bottom-6 right-4 md:right-6 z-40 items-center justify-center h-11 w-11 md:h-12 md:w-12 rounded-full bg-[#0a0a0a] text-white shadow-lg hover:bg-neutral-800 hover:scale-105 transition-all duration-200 border border-neutral-700/60"
         title="Open AI Terminal"
         aria-label="Open AI Terminal fullscreen"
         onClick={() => window.dispatchEvent(new CustomEvent("toggle-terminal-fullscreen", { detail: true }))}
@@ -714,7 +707,12 @@ export default function Home() {
       {/* Fullscreen Terminal Overlay */}
       <AnimatePresence>
         {isTerminalFullScreen && (
-          <CliAssistant isFullScreen={isTerminalFullScreen} onExitFullScreen={() => setIsTerminalFullScreen(false)} />
+          <CliAssistant
+            isFullScreen={isTerminalFullScreen}
+            initialCommand={terminalCommand}
+            onInitialCommandConsumed={() => setTerminalCommand(null)}
+            onExitFullScreen={() => setIsTerminalFullScreen(false)}
+          />
         )}
       </AnimatePresence>
 

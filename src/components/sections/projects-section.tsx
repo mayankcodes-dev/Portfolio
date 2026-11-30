@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { motion } from "framer-motion";
 import { ExternalLink, Code2 } from "lucide-react";
 import { projects } from "@/data/projects";
+import { NpmPackageBadge, NpmInstallCommand } from "@/components/shared/npm-package-bar";
 
 /* ── Pinned projects in explicit order ──────────────────────────────────── */
 const PINNED_ORDER = ["yoyo", "cliniq", "flight-shield", "spotsync", "note-keeper", "mayank-developer", "reducate-university"];
@@ -192,10 +193,18 @@ export default function ProjectsSection() {
 
               {/* ── Content panel ── */}
               <div className="flex flex-col justify-center gap-4 flex-1 min-w-0">
-                {/* Title */}
-                <h3 className="text-2xl md:text-[1.65rem] font-bold tracking-tight text-[#0a0a0a] leading-tight">
-                  {project.title}
-                </h3>
+                {/* Title + npm package badge */}
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h3 className="text-2xl md:text-[1.65rem] font-bold tracking-tight text-[#0a0a0a] leading-tight">
+                    {project.title}
+                  </h3>
+                  {project.packageName && (
+                    <NpmPackageBadge
+                      packageName={project.packageName}
+                      fallbackVersion={project.packageVersion}
+                    />
+                  )}
+                </div>
 
                 {/* Description */}
                 <p className="text-[15px] leading-relaxed text-neutral-500">
@@ -215,7 +224,7 @@ export default function ProjectsSection() {
                 </div>
 
                 {/* Buttons */}
-                <div className="flex gap-3 pt-1">
+                <div className="flex flex-wrap items-center gap-3 pt-1">
                   {project.link && (
                     <a
                       href={project.link}
@@ -224,7 +233,7 @@ export default function ProjectsSection() {
                       className="btn btn-outline btn-sm gap-1.5"
                     >
                       <ExternalLink className="size-3.5" />
-                      Live
+                      {project.packageName ? "npm" : "Live"}
                     </a>
                   )}
                   {project.github && (
@@ -237,6 +246,9 @@ export default function ProjectsSection() {
                       <GhIcon />
                       Github
                     </a>
+                  )}
+                  {project.installCommand && (
+                    <NpmInstallCommand command={project.installCommand} compact />
                   )}
                 </div>
               </div>

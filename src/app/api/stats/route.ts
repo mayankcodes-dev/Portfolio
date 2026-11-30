@@ -1,24 +1,25 @@
 import { NextResponse } from "next/server";
+import { PROFILE, STATS_FALLBACK } from "@/data/profile";
 
 export const revalidate = 3600;
 
-/* ── Verified fallback constants (as of Oct 2026) ─────────────────── */
+/* ── Fallback constants (sourced from profile.ts) ─────────────────── */
 const FB = {
   dsa: {
-    totalSolved: 510,
-    easy: 154,
-    medium: 211,
-    hard: 63,
-    activeDays: 237,
-    currentStreak: 102,
-    maxStreak: 129,
-    profileUrl: "https://codeyes.in/u/mayankcodes-dev",
-    codolioUrl: "https://codolio.com/profile/mayankcodes-dev",
-    platforms: { leetcode: 385, codechef: 79, geeksforgeeks: 42, atcoder: 3, codeforces: 1 },
+    totalSolved: STATS_FALLBACK.dsaTotalSolved,
+    easy: STATS_FALLBACK.dsaEasy,
+    medium: STATS_FALLBACK.dsaMedium,
+    hard: STATS_FALLBACK.dsaHard,
+    activeDays: STATS_FALLBACK.dsaActiveDays,
+    currentStreak: STATS_FALLBACK.dsaCurrentStreak,
+    maxStreak: STATS_FALLBACK.dsaMaxStreak,
+    profileUrl: PROFILE.links.codeyes,
+    codolioUrl: PROFILE.links.codolio,
+    platforms: STATS_FALLBACK.dsaPlatforms,
   },
   github: {
-    totalContributions: 1369,
-    profileUrl: "https://github.com/mayankcodes-dev",
+    totalContributions: STATS_FALLBACK.githubTotalContributions,
+    profileUrl: PROFILE.links.github,
   },
 };
 

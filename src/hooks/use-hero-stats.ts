@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { STATS_FALLBACK } from "@/data/profile";
 
 interface HeroStats {
   problemsRaw: number;
@@ -10,8 +11,8 @@ interface HeroStats {
   loading: boolean;
 }
 
-const FALLBACK_PROBLEMS      = 510;
-const FALLBACK_CONTRIBUTIONS = 1369;
+const FALLBACK_PROBLEMS      = STATS_FALLBACK.dsaTotalSolved;
+const FALLBACK_CONTRIBUTIONS = STATS_FALLBACK.githubTotalContributions;
 
 function fmt(n: number): string {
   if (n >= 1000) return `${(n / 1000).toFixed(1).replace(".0", "")}K`;
