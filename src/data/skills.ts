@@ -21,7 +21,7 @@ export const skillCategories: SkillCategory[] = [
       { name: "React",         level: 4, logo: `${DI}/react/react-original.svg`,           color: "#61DAFB" },
       { name: "Node.js",       level: 3, logo: `${DI}/nodejs/nodejs-original.svg`,          color: "#339933" },
       { name: "Express.js",    level: 3, logo: `${DI}/express/express-original.svg`,        color: "#888888" },
-      { name: "Next.js",       level: 3, logo: `${DI}/nextjs/nextjs-original.svg`,          color: "#ffffff" },
+      { name: "Next.js",       level: 3, logo: `${DI}/nextjs/nextjs-original.svg`,          color: "#000000" },
       { name: "MongoDB",       level: 3, logo: `${DI}/mongodb/mongodb-original.svg`,        color: "#47A248" },
       { name: "JavaScript",    level: 4, logo: `${DI}/javascript/javascript-original.svg`,  color: "#F7DF1E" },
       { name: "Tailwind CSS",  level: 4, logo: `${DI}/tailwindcss/tailwindcss-original.svg`,color: "#06B6D4" },

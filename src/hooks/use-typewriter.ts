@@ -19,6 +19,8 @@ export function useTypewriter(
 
     const currentText = texts[textIndex] ?? "";
 
+    let pauseTimeout: ReturnType<typeof setTimeout> | undefined;
+
     const timeout = setTimeout(() => {
       if (!isDeleting) {
         if (charIndex < currentText.length) {
@@ -27,7 +29,7 @@ export function useTypewriter(
         } else {
           // Done typing — pause before deleting
           setIsPaused(true);
-          setTimeout(() => {
+          pauseTimeout = setTimeout(() => {
             setIsPaused(false);
             setIsDeleting(true);
           }, pause);
@@ -43,7 +45,10 @@ export function useTypewriter(
       }
     }, isDeleting ? deleteSpeed : speed);
 
-    return () => clearTimeout(timeout);
+    return () => {
+      clearTimeout(timeout);
+      if (pauseTimeout !== undefined) clearTimeout(pauseTimeout);
+    };
   }, [charIndex, isDeleting, isPaused, textIndex, texts, speed, deleteSpeed, pause]);
 
   return displayText;

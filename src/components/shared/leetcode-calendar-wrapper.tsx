@@ -35,33 +35,44 @@ export default function LeetCodeCalendarWrapper() {
 
         const now        = new Date();
         const oneYearAgo = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
+        const startStr   = oneYearAgo.toISOString().split("T")[0];
+        const endStr     = now.toISOString().split("T")[0];
 
-        const activities: Activity[] = Object.entries(raw)
-          .map(([ts, count]) => {
-            const dateStr = new Date(Number(ts) * 1000).toISOString().split("T")[0];
+        // Deduplicate & aggregate timestamps that fall on the same UTC date
+        const dailyTotals = new Map<string, number>();
+        for (const [ts, count] of Object.entries(raw)) {
+          const secs = Number(ts);
+          if (!Number.isFinite(secs)) continue;
+          const dateStr = new Date(secs * 1000).toISOString().split("T")[0];
+          if (dateStr >= startStr && dateStr <= endStr) {
+            dailyTotals.set(dateStr, (dailyTotals.get(dateStr) ?? 0) + (Number(count) || 0));
+          }
+        }
+
+        const activities: Activity[] = Array.from(dailyTotals.entries())
+          .map(([dateStr, count]) => {
             const level: 0 | 1 | 2 | 3 | 4 =
               count === 0 ? 0 : count <= 2 ? 1 : count <= 5 ? 2 : count <= 8 ? 3 : 4;
             return { date: dateStr, count, level } satisfies Activity;
           })
-          .filter((a) => {
-            const d = new Date(a.date);
-            return d >= oneYearAgo && d <= now;
-          })
           .sort((a, b) => a.date.localeCompare(b.date));
 
+        if (activities.length === 0) {
+          setError(true);
+          return;
+        }
+
         // Pad start/end anchors
-        const startStr = oneYearAgo.toISOString().split("T")[0];
-        const endStr   = now.toISOString().split("T")[0];
-        if (activities.length > 0 && activities[0].date > startStr) {
+        if (activities[0].date > startStr) {
           activities.unshift({ date: startStr, count: 0, level: 0 });
         }
-        if (activities.length > 0 && activities[activities.length - 1].date < endStr) {
+        if (activities[activities.length - 1].date < endStr) {
           activities.push({ date: endStr, count: 0, level: 0 });
         }
 
         const yearTotal = activities.reduce((s, a) => s + a.count, 0);
         setTotal(yearTotal);
-        setActivities(activities.length > 0 ? activities : null);
+        setActivities(activities);
       })
       .catch(() => {
         if (!cancelled) setError(true);

@@ -31,8 +31,6 @@ const TABS = [
 ] as const;
 type TabValue = typeof TABS[number]["value"];
 
-const TYPE_ORDER: Record<string, number> = { freelance: 0, personal: 1, group: 2 };
-
 const getFiltered = (tab: TabValue) => {
   if (tab === "all")        return projects;
   if (tab === "full-stack") return projects.filter(p => p.tags?.includes("full-stack"));
@@ -177,7 +175,12 @@ export default function ProjectsPage() {
                     onClick={() => setSelectedProject(project)}
                     role="button"
                     tabIndex={0}
-                    onKeyDown={(e) => e.key === "Enter" && setSelectedProject(project)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setSelectedProject(project);
+                      }
+                    }}
                     aria-label={`View details for ${project.title}`}
                   >
                     {/* Badges */}

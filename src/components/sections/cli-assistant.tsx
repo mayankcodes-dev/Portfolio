@@ -230,12 +230,21 @@ export default function CliAssistant({ isFullScreen = false, onExitFullScreen }:
 
   const inputRef = useRef<HTMLInputElement>(null);
   const bodyRef  = useRef<HTMLDivElement>(null);
+  const exitTimerRef  = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const focusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
+      if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
+    };
+  }, []);
 
   /* ─── Lock body scroll in fullscreen ─── */
   useEffect(() => {
     if (isFullScreen) {
       document.body.style.overflow = "hidden";
-      setTimeout(() => inputRef.current?.focus(), 50);
+      focusTimerRef.current = setTimeout(() => inputRef.current?.focus(), 50);
     } else {
       document.body.style.overflow = "";
     }
@@ -320,7 +329,8 @@ export default function CliAssistant({ isFullScreen = false, onExitFullScreen }:
       // exit / exist / quit / close — exit fullscreen
       if (lower === "exit" || lower === "exist" || lower === "quit" || lower === "close") {
         pushLines(mkLine("info", "Closing terminal session… Returning to portfolio.", nextId()));
-        setTimeout(() => onExitFullScreen?.(), 400);
+        if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
+        exitTimerRef.current = setTimeout(() => onExitFullScreen?.(), 400);
         return;
       }
 
@@ -347,11 +357,11 @@ export default function CliAssistant({ isFullScreen = false, onExitFullScreen }:
             headers: { "Content-Type": "application/json" },
             body:    JSON.stringify({ query }),
           });
-          const data = await res.json();
+          const data = await res.json().catch(() => ({} as { error?: string; response?: string }));
           if (!res.ok) {
-            pushLines(mkLine("error", data.error ?? "Request failed.", nextId()));
+            pushLines(mkLine("error", data.error ?? `Request failed (HTTP ${res.status}).`, nextId()));
           } else {
-            pushLines(mkLine("ai", data.response, nextId()));
+            pushLines(mkLine("ai", data.response ?? "No response received.", nextId()));
           }
         } catch {
           pushLines(mkLine("error", "Network error. Please check your connection.", nextId()));
@@ -505,9 +515,6 @@ export default function CliAssistant({ isFullScreen = false, onExitFullScreen }:
                   >
                     {line.type === "ai" && (
                       <span style={{ color: "#00d7af" }}>assistant › </span>
-                    )}
-                    {line.type === "error" && (
-                      <span style={{ color: "#ff5555" }}></span>
                     )}
                     {renderContent(line.content)}
                   </pre>

@@ -104,13 +104,18 @@ export default function ProjectCover({
   const isMounted    = useRef(true);
   const staticImgRef = useRef<HTMLImageElement>(null);
 
-  /* Handle cached / pre-hydration completed static images */
+  /* Handle cached / pre-hydration static images & reset on source changes */
   useEffect(() => {
-    const el = staticImgRef.current;
-    if (image && el && el.complete && el.naturalWidth > 0) {
-      setStage("loaded");
+    setAttempt(0);
+    if (image) {
+      const el = staticImgRef.current;
+      setStage(el && el.complete && el.naturalWidth > 0 ? "loaded" : "loading");
+    } else if (link) {
+      setStage("skeleton");
+    } else {
+      setStage("placeholder");
     }
-  }, [image]);
+  }, [image, link]);
 
   /* 
    * When there is no static image but there IS a link → wait 1.5 s before
@@ -202,31 +207,20 @@ export default function ProjectCover({
         </div>
       )}
 
-      {/* Microlink screenshot */}
-      {stage === "loading" && link && (
+      {/* Microlink screenshot (single image kept mounted from loading -> loaded) */}
+      {(stage === "loading" || stage === "loaded") && link && (
         <img
-          key={attempt}                          /* re-mount on retry */
+          key={attempt}
           src={microlinkUrl(link, attempt)}
           alt={title}
-          className="absolute inset-0 h-full w-full object-cover object-top opacity-0"
+          className={`absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-300 ${
+            stage === "loaded" ? "opacity-100" : "opacity-0"
+          }`}
           loading="lazy"
-          onLoad={(e) => {
-            if (!isMounted.current) return;
-            e.currentTarget.style.opacity = "1";
-            e.currentTarget.style.transition = "opacity 0.3s";
-            setStage("loaded");
+          onLoad={() => {
+            if (isMounted.current) setStage("loaded");
           }}
           onError={handleError}
-        />
-      )}
-
-      {/* Successfully loaded microlink image stays visible */}
-      {stage === "loaded" && link && (
-        <img
-          src={microlinkUrl(link, attempt)}
-          alt={title}
-          className="h-full w-full object-cover object-top"
-          loading="lazy"
         />
       )}
 

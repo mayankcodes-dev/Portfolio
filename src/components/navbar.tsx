@@ -36,7 +36,7 @@ export default function Navbar() {
   useEffect(() => setMenuOpen(false), [pathname]);
 
   const isActive = (href: string) => {
-    if (href.startsWith("/#")) return pathname === "/";
+    if (href.startsWith("/#")) return false;
     return href === "/" ? pathname === "/" : pathname.startsWith(href);
   };
 

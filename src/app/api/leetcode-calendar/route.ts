@@ -23,6 +23,7 @@ export async function GET() {
     const res = await fetch(
       `https://alfa-leetcode-api.onrender.com/${USERNAME}/calendar`,
       {
+        signal: AbortSignal.timeout(15000),
         // ISR: cache on the server for 12 hours — clients get instant responses
         next: { revalidate: REVALIDATE },
         headers: { Accept: "application/json" },

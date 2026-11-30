@@ -95,6 +95,7 @@ export default function Cursor() {
           pointerEvents: "none",
           zIndex: 9999,
           willChange: "transform",
+          transition: "none",
         }}
       />
       {/* Ring — 80px spring-lagged circle */}
@@ -114,7 +115,7 @@ export default function Cursor() {
           pointerEvents: "none",
           zIndex: 9998,
           willChange: "transform",
-          transition: "transform 0.05s linear, width 0.2s, height 0.2s",
+          transition: "border-color 0.2s ease",
         }}
       />
     </>

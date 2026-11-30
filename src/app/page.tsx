@@ -134,11 +134,23 @@ export default function Home() {
   const [isTerminalFullScreen, setIsTerminalFullScreen] = useState(false);
   const [musicPlaying, setMusicPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const copyEmail = () => {
-    navigator.clipboard.writeText("admin@mayankcodes.dev");
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard?.writeText("admin@mayankcodes.dev");
+    } catch {
+      // Clipboard API may be blocked in non-secure/restricted contexts
+    }
     setEmailCopied(true);
-    setTimeout(() => setEmailCopied(false), 2000);
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = setTimeout(() => setEmailCopied(false), 2000);
   };
 
   useEffect(() => {
@@ -200,10 +212,12 @@ export default function Home() {
   };
 
   useLayoutEffect(() => {
-    // Hero entrance animation
-    if (heroRightRef.current) {
+    // Hero entrance animation scoped to gsap.context for clean React StrictMode teardown
+    if (!heroRightRef.current) return;
+    const ctx = gsap.context(() => {
       gsap.from(heroRightRef.current, { opacity: 0, y: 32, duration: 0.8, ease: "power3.out" });
-    }
+    }, rootRef);
+    return () => ctx.revert();
   }, []);
 
   return (

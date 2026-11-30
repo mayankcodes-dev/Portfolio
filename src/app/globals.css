@@ -224,7 +224,7 @@
    TRANSITIONS — Soft, not noisy
    ════════════════════════════════════════════════════════════ */
 *, *::before, *::after {
-  transition-property: background-color, border-color, color, opacity, transform, box-shadow;
+  transition-property: background-color, border-color, color, box-shadow;
   transition-duration: 150ms;
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -651,7 +651,7 @@ html.scrollbar-light::-webkit-scrollbar-track {
 html.scrollbar-light::-webkit-scrollbar-thumb {
   background: #d4d4d4;
   border-radius: 999px;
-  border: 2px solid #ffffff;
+  border: 2px solid #F5F3F0;
 }
 html.scrollbar-light::-webkit-scrollbar-thumb:hover {
   background: #a3a3a3;

@@ -25,27 +25,36 @@ export function useHeroStats(): HeroStats {
 
   useEffect(() => {
     let cancelled = false;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
 
-    // Single fetch — new /api/stats returns both dsa + github in one request
-    fetch("/api/stats")
+    // Single fetch — /api/stats returns both dsa + github in one request
+    fetch("/api/stats", { signal: controller.signal })
       .then((r) => (r.ok ? r.json() : null))
       .then((data: {
         dsa?: { totalSolved?: number };
         github?: { totalContributions?: number };
         leetcode?: number;
       } | null) => {
-        if (cancelled || !data) return;
-        const p = data?.dsa?.totalSolved ?? data?.leetcode ?? null;
-        const c = data?.github?.totalContributions ?? null;
-        setProblems(typeof p === "number" ? p : null);
-        setContributions(typeof c === "number" ? c : null);
+        if (cancelled) return;
+        if (data) {
+          const p = data?.dsa?.totalSolved ?? data?.leetcode ?? null;
+          const c = data?.github?.totalContributions ?? null;
+          setProblems(typeof p === "number" ? p : null);
+          setContributions(typeof c === "number" ? c : null);
+        }
         setLoading(false);
       })
       .catch(() => {
         if (!cancelled) setLoading(false);
-      });
+      })
+      .finally(() => clearTimeout(timeout));
 
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      clearTimeout(timeout);
+      controller.abort();
+    };
   }, []);
 
   const p = problems      ?? FALLBACK_PROBLEMS;

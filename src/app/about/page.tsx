@@ -95,6 +95,9 @@ function LeetCodeStats() {
           alt="LeetCode stats for mayankcodes-dev"
           className="w-full object-cover"
           loading="lazy"
+          onError={(e) => {
+            (e.currentTarget.parentElement as HTMLElement | null)?.style.setProperty("display", "none");
+          }}
         />
       </div>
       <div className="overflow-hidden rounded-xl border border-neutral-200 bg-[#F5F3F0]">
@@ -103,6 +106,9 @@ function LeetCodeStats() {
           alt="LeetCode heatmap for mayankcodes-dev"
           className="w-full object-cover"
           loading="lazy"
+          onError={(e) => {
+            (e.currentTarget.parentElement as HTMLElement | null)?.style.setProperty("display", "none");
+          }}
         />
       </div>
     </div>
@@ -205,7 +211,7 @@ export default function About() {
               My Journey
             </motion.p>
 
-            <div className="relative space-y-10 before:absolute before:left-[5px] before:top-2 before:h-full before:w-px before:bg-neutral-200">
+            <div className="relative space-y-10 before:absolute before:left-[5px] before:top-2 before:bottom-2 before:w-px before:bg-neutral-200">
               {timeline.map(({ year, title, icon: Icon, description }, i) => (
                 <motion.div key={year} variants={fadeUp(i * 0.12)} className="relative pl-9">
                   <span className="absolute left-0 top-1.5 flex size-3 items-center justify-center rounded-full border-2 border-[#0a0a0a] bg-[#F5F3F0]" />

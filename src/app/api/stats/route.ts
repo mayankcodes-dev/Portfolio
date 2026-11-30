@@ -33,6 +33,7 @@ function parseNum(s: string | undefined): number | null {
 async function fetchCodEyes(): Promise<typeof FB.dsa | null> {
   try {
     const res = await fetch("https://codeyes.in/u/mayankcodes-dev", {
+      signal: AbortSignal.timeout(8000),
       headers: {
         "User-Agent":
           "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
@@ -80,7 +81,7 @@ async function fetchGitHubContributions(): Promise<number | null> {
   try {
     const res = await fetch(
       "https://github-contributions-api.jogruber.de/v4/mayankcodes-dev?y=last",
-      { next: { revalidate: 3600 } }
+      { signal: AbortSignal.timeout(8000), next: { revalidate: 3600 } }
     );
     if (!res.ok) return null;
     const data = await res.json();
@@ -89,11 +90,10 @@ async function fetchGitHubContributions(): Promise<number | null> {
     if (contribs.length > 0) {
       const now = new Date();
       const oneYearAgo = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
+      const startStr = oneYearAgo.toISOString().split("T")[0];
+      const endStr = now.toISOString().split("T")[0];
       const yearSum = contribs
-        .filter((a) => {
-          const d = new Date(a.date);
-          return d >= oneYearAgo && d <= now;
-        })
+        .filter((a) => a.date >= startStr && a.date <= endStr)
         .reduce((s, a) => s + (typeof a.count === "number" ? a.count : 0), 0);
       if (yearSum > 0) return yearSum;
     }

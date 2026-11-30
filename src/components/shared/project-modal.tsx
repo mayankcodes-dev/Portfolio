@@ -147,14 +147,17 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
                   alt={project.title}
                   className="h-full w-full object-cover object-top"
                   loading="lazy"
+                  onError={(e) => {
+                    e.currentTarget.style.display = "none";
+                  }}
                 />
               ) : (
                 <div className="flex h-full w-full items-center justify-center">
                   <Code2 className="size-16 text-neutral-200" />
                 </div>
               )}
-              {/* Bottom gradient */}
-              <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-white to-transparent" />
+              {/* Bottom gradient matching modal surface */}
+              <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#F5F3F0] to-transparent" />
             </div>
 
             {/* Content — scrollable */}

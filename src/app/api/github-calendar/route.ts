@@ -20,6 +20,7 @@ export async function GET() {
     const res = await fetch(
       `https://github-contributions-api.jogruber.de/v4/${USERNAME}?y=last`,
       {
+        signal: AbortSignal.timeout(8000),
         next: { revalidate: REVALIDATE },
         headers: { Accept: "application/json" },
       }

@@ -33,15 +33,13 @@ export default function GitHubCalendarWrapper() {
         // Ensure start and end anchors exist for react-activity-calendar
         const now        = new Date();
         const oneYearAgo = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
+        const startStr   = oneYearAgo.toISOString().split("T")[0];
+        const endStr     = now.toISOString().split("T")[0];
+
         const sorted = contributions
-          .filter((a) => {
-            const d = new Date(a.date);
-            return d >= oneYearAgo && d <= now;
-          })
+          .filter((a) => a.date >= startStr && a.date <= endStr)
           .sort((a, b) => a.date.localeCompare(b.date)) as Activity[];
 
-        const startStr = oneYearAgo.toISOString().split("T")[0];
-        const endStr   = now.toISOString().split("T")[0];
         if (sorted.length > 0 && sorted[0].date > startStr) {
           sorted.unshift({ date: startStr, count: 0, level: 0 });
         }
