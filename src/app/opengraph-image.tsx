@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import fs from "fs";
 import path from "path";
+import sharp from "sharp";
 
 export const runtime = "nodejs";
 export const alt = "Mayank Singh — Full-Stack Developer";
@@ -17,13 +18,17 @@ export const contentType = "image/png";
  * Falls back to the generated card if the image file can't be read.
  */
 export default async function OGImage() {
-  // Read the portfolio screenshot from disk and embed it as a data URI.
-  // next/og's ImageResponse only accepts data URIs or ArrayBuffer for local images.
+  // Read public/images/Portfolio.webp and convert to PNG via sharp because
+  // next/og's ImageResponse (Satori) only supports PNG, JPEG, and SVG data URIs.
   let imgSrc: string | null = null;
   try {
     const imgPath = path.join(process.cwd(), "public", "images", "Portfolio.webp");
-    const buf = fs.readFileSync(imgPath);
-    imgSrc = `data:image/webp;base64,${buf.toString("base64")}`;
+    const webpBuf = fs.readFileSync(imgPath);
+    const pngBuf = await sharp(webpBuf)
+      .resize(size.width, size.height, { fit: "cover", position: "top" })
+      .png()
+      .toBuffer();
+    imgSrc = `data:image/png;base64,${pngBuf.toString("base64")}`;
   } catch {
     imgSrc = null;
   }
@@ -37,63 +42,15 @@ export default async function OGImage() {
             width: "100%",
             height: "100%",
             display: "flex",
-            position: "relative",
           }}
         >
-          {/* Full-bleed portfolio screenshot */}
+          {/* Full-bleed portfolio screenshot (Portfolio.webp -> PNG) */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={imgSrc}
-            alt="Mayank Singh Portfolio"
+            alt="Mayank Singh — Full-Stack Developer Portfolio"
             style={{ width: "100%", height: "100%", objectFit: "cover" }}
           />
-          {/* Subtle bottom gradient overlay so the name stands out */}
-          <div
-            style={{
-              position: "absolute",
-              bottom: 0,
-              left: 0,
-              right: 0,
-              height: "40%",
-              background:
-                "linear-gradient(to top, rgba(10,10,10,0.72) 0%, transparent 100%)",
-              display: "flex",
-              alignItems: "flex-end",
-              padding: "40px 56px",
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: 6,
-              }}
-            >
-              <span
-                style={{
-                  fontSize: 42,
-                  fontWeight: 900,
-                  color: "#ffffff",
-                  letterSpacing: "-0.03em",
-                  lineHeight: 1,
-                  fontFamily: "system-ui, sans-serif",
-                }}
-              >
-                Mayank Singh
-              </span>
-              <span
-                style={{
-                  fontSize: 18,
-                  color: "rgba(255,255,255,0.72)",
-                  fontFamily: "monospace",
-                  letterSpacing: "0.06em",
-                  textTransform: "uppercase",
-                }}
-              >
-                mayankcodes.dev · Full-Stack Developer
-              </span>
-            </div>
-          </div>
         </div>
       ),
       { ...size }

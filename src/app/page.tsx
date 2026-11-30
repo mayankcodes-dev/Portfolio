@@ -64,6 +64,14 @@ const SOCIALS = [
   },
 ];
 
+/* ─── Music equalizer bar configs (paused in place, never greyed out) ─── */
+const MUSIC_BARS = [
+  { height: "60%", anim: "musicBar1", delay: "0s" },
+  { height: "100%", anim: "musicBar2", delay: "0.15s" },
+  { height: "75%", anim: "musicBar1", delay: "0.3s" },
+  { height: "50%", anim: "musicBar2", delay: "0.45s" },
+] as const;
+
 /* ─── Fade-up variant helper ─── */
 const fadeUp = (delay = 0) => ({
   hidden: { opacity: 0, y: 20 },
@@ -664,21 +672,19 @@ export default function Home() {
         aria-label={musicPlaying ? "Pause background music" : "Play background music"}
         onClick={toggleMusic}
       >
-        {musicPlaying ? (
-          <span className="flex items-end gap-[2px] h-5">
-            <span className="w-[3px] bg-white rounded-sm" style={{ height: "60%", animation: "musicBar1 0.8s ease-in-out infinite" }} />
-            <span className="w-[3px] bg-white rounded-sm" style={{ height: "100%", animation: "musicBar2 0.8s ease-in-out 0.15s infinite" }} />
-            <span className="w-[3px] bg-white rounded-sm" style={{ height: "75%", animation: "musicBar1 0.8s ease-in-out 0.3s infinite" }} />
-            <span className="w-[3px] bg-white rounded-sm" style={{ height: "50%", animation: "musicBar2 0.8s ease-in-out 0.45s infinite" }} />
-          </span>
-        ) : (
-          <span className="flex items-end gap-[2px] h-5">
-            <span className="w-[3px] bg-white rounded-sm" style={{ height: "60%" }} />
-            <span className="w-[3px] bg-white rounded-sm" style={{ height: "100%" }} />
-            <span className="w-[3px] bg-white rounded-sm" style={{ height: "75%" }} />
-            <span className="w-[3px] bg-white rounded-sm" style={{ height: "50%" }} />
-          </span>
-        )}
+        <span className="flex items-end gap-[2px] h-5">
+          {MUSIC_BARS.map((bar, idx) => (
+            <span
+              key={idx}
+              className="w-[3px] bg-white rounded-sm origin-bottom"
+              style={{
+                height: bar.height,
+                animation: `${bar.anim} 0.8s ease-in-out ${bar.delay} infinite`,
+                animationPlayState: musicPlaying ? "running" : "paused",
+              }}
+            />
+          ))}
+        </span>
       </button>
 
       {/* Desktop-only Terminal launcher - bottom-right */}
