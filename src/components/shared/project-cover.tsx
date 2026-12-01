@@ -101,14 +101,10 @@ export default function ProjectCover({
   className = "",
 }: ProjectCoverProps) {
   const staticOnly = isStaticLogoProject(projectId);
-  const initialStage: Stage = staticOnly
-    ? image
-      ? "preview-loading"
-      : "placeholder"
-    : link
-    ? "skeleton"
-    : image
+  const initialStage: Stage = image
     ? "preview-loading"
+    : !staticOnly && link
+    ? "skeleton"
     : "placeholder";
 
   const [stage,   setStage]   = useState<Stage>(initialStage);
@@ -127,27 +123,20 @@ export default function ProjectCover({
       clearTimeout(retryTimer.current);
       retryTimer.current = null;
     }
-    if (staticOnly) {
-      if (!image) {
-        setStage("placeholder");
-        return;
-      }
+    if (image) {
       const el = staticImgRef.current;
       setStage(el && el.complete && el.naturalWidth > 0 ? "preview-loaded" : "preview-loading");
-    } else if (link) {
+    } else if (!staticOnly && link) {
       setStage("skeleton");
-    } else if (image) {
-      const el = staticImgRef.current;
-      setStage(el && el.complete && el.naturalWidth > 0 ? "preview-loaded" : "preview-loading");
     } else {
       setStage("placeholder");
     }
   }, [projectId, image, link, staticOnly]);
 
-  /* Stagger live screenshot requests slightly on /projects grid */
+  /* Stagger live screenshot requests only when no bundled preview image exists */
   useEffect(() => {
     isMounted.current = true;
-    if (!staticOnly && link) {
+    if (!image && !staticOnly && link) {
       const t = setTimeout(() => {
         if (isMounted.current) setStage("loading");
       }, 300);
@@ -159,7 +148,7 @@ export default function ProjectCover({
     return () => {
       isMounted.current = false;
     };
-  }, [staticOnly, link]);
+  }, [image, staticOnly, link]);
 
   /* Safety timeout if screenshot capture hangs on an unreachable deployment */
   useEffect(() => {

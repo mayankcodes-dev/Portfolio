@@ -1,8 +1,8 @@
 /**
  * Shared project media resolution helpers.
- * Static-logo projects render their bundled logo directly; all other linked
- * projects fetch a live screenshot first and fall back to bundled preview
- * images or tech-stack placeholders on failure.
+ * Any project with a bundled preview/logo image renders that static asset directly
+ * without fetching a live screenshot; linked projects without a bundled image
+ * fetch a live website screenshot and fall back to tech-stack placeholders.
  */
 
 export const STATIC_LOGO_PROJECT_IDS = new Set(["flight-shield", "rakshak"]);
@@ -47,10 +47,8 @@ export function getInitialMediaStage({
   image?: string;
   link?: string;
 }): ProjectMediaStage {
-  if (isStaticLogoProject(projectId)) {
-    return image ? "preview" : "placeholder";
-  }
-  if (link) return "live";
   if (image) return "preview";
+  if (isStaticLogoProject(projectId)) return "placeholder";
+  if (link) return "live";
   return "placeholder";
 }
