@@ -569,13 +569,17 @@ export default function Home() {
               whileHover={{ y: -3, transition: { type: "spring", stiffness: 450, damping: 26 } }}
               className="relative overflow-hidden rounded-xl border border-neutral-200/90 bg-[#FAF9F6] p-5 shadow-[0_4px_20px_-6px_rgba(10,10,10,0.07)] flex items-center justify-between gap-4 transition-shadow hover:shadow-[0_12px_28px_-6px_rgba(10,10,10,0.12)]"
             >
-              {/* Subtle Codolio emblem in card background */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/images/codolio-logo.svg"
-                alt=""
+              {/* Subtle Codolio-inspired amber matrix + warm glow pattern (low opacity background texture) */}
+              <div
                 aria-hidden="true"
-                className="pointer-events-none select-none absolute right-12 -bottom-3 w-24 h-24 object-contain opacity-[0.07]"
+                className="pointer-events-none select-none absolute inset-0 opacity-60"
+                style={{
+                  backgroundImage:
+                    "radial-gradient(ellipse at 92% 35%, rgba(249,115,22,0.11) 0%, transparent 65%), radial-gradient(circle, rgba(245,158,11,0.16) 1px, transparent 1px)",
+                  backgroundSize: "100% 100%, 14px 14px",
+                  maskImage: "linear-gradient(to left, rgba(0,0,0,0.9) 0%, transparent 72%)",
+                  WebkitMaskImage: "linear-gradient(to left, rgba(0,0,0,0.9) 0%, transparent 72%)",
+                }}
               />
               <div className="relative z-10 min-w-0">
                 <p className="text-2xl md:text-3xl font-extrabold tracking-tight text-[#0a0a0a] tabular-nums">
@@ -611,15 +615,18 @@ export default function Home() {
               whileHover={{ y: -3, transition: { type: "spring", stiffness: 450, damping: 26 } }}
               className="relative overflow-hidden rounded-xl border border-neutral-200/90 bg-[#FAF9F6] p-5 shadow-[0_4px_20px_-6px_rgba(10,10,10,0.07)] flex items-center justify-between gap-4 transition-shadow hover:shadow-[0_12px_28px_-6px_rgba(10,10,10,0.12)]"
             >
-              {/* Subtle GitHub emblem in card background */}
-              <svg
-                viewBox="0 0 24 24"
-                fill="currentColor"
+              {/* Subtle GitHub-inspired contribution tile & grid pattern (low opacity background texture) */}
+              <div
                 aria-hidden="true"
-                className="pointer-events-none select-none absolute right-12 -bottom-4 w-24 h-24 text-[#0a0a0a] opacity-[0.045]"
-              >
-                <path d="M12 2C6.477 2 2 6.477 2 12c0 4.418 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.009-.868-.013-1.703-2.782.604-3.369-1.341-3.369-1.341-.454-1.154-1.11-1.462-1.11-1.462-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.268 2.75 1.026A9.564 9.564 0 0 1 12 6.844c.85.004 1.705.115 2.504.337 1.909-1.294 2.747-1.026 2.747-1.026.546 1.377.202 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.933.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.741 0 .267.18.578.688.48C19.138 20.163 22 16.418 22 12c0-5.523-4.477-10-10-10z" />
-              </svg>
+                className="pointer-events-none select-none absolute inset-0 opacity-60"
+                style={{
+                  backgroundImage:
+                    "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Crect x='2' y='2' width='8' height='8' rx='2' fill='%232da44e' fill-opacity='0.14'/%3E%3Crect x='14' y='2' width='8' height='8' rx='2' fill='%239be9a8' fill-opacity='0.18'/%3E%3Crect x='26' y='2' width='8' height='8' rx='2' fill='%232da44e' fill-opacity='0.06'/%3E%3Crect x='2' y='14' width='8' height='8' rx='2' fill='%2340c463' fill-opacity='0.12'/%3E%3Crect x='14' y='14' width='8' height='8' rx='2' fill='%232da44e' fill-opacity='0.05'/%3E%3Crect x='26' y='14' width='8' height='8' rx='2' fill='%2340c463' fill-opacity='0.15'/%3E%3Crect x='2' y='26' width='8' height='8' rx='2' fill='%232da44e' fill-opacity='0.06'/%3E%3Crect x='14' y='26' width='8' height='8' rx='2' fill='%2340c463' fill-opacity='0.16'/%3E%3Crect x='26' y='26' width='8' height='8' rx='2' fill='%239be9a8' fill-opacity='0.14'/%3E%3C/svg%3E\")",
+                  backgroundSize: "36px 36px",
+                  maskImage: "linear-gradient(to left, rgba(0,0,0,0.85) 0%, transparent 72%)",
+                  WebkitMaskImage: "linear-gradient(to left, rgba(0,0,0,0.85) 0%, transparent 72%)",
+                }}
+              />
               <div className="relative z-10 min-w-0">
                 <p className="text-2xl md:text-3xl font-extrabold tracking-tight text-[#0a0a0a] tabular-nums">
                   {stats.contributions}
