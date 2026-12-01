@@ -499,19 +499,9 @@ export default function Home() {
       <Section className="relative border-t border-neutral-200/70 bg-white" id="github-activity">
         <div className="absolute inset-0 bg-dots opacity-80 pointer-events-none" aria-hidden />
         <div className="relative z-10 mx-auto max-w-6xl px-6 md:px-8 py-16 md:py-20">
-          <motion.div variants={fadeUp(0)} className="mb-10 flex items-end justify-between gap-4">
-            <div>
-              <p className="eyebrow mb-2">Activity</p>
-              <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight">Dev Activity</h2>
-              <p className="mt-2 text-sm text-neutral-500">
-                Coding every day &mdash;{" "}
-                <a href="https://github.com/mayankcodes-dev" target="_blank" rel="noopener noreferrer"
-                  className="text-[#0a0a0a] font-medium hover:underline underline-offset-2">GitHub</a>
-                {" "}&middot;{" "}
-                <a href="https://codolio.com/profile/mayankcodes-dev" target="_blank" rel="noopener noreferrer"
-                  className="text-[#0a0a0a] font-medium hover:underline underline-offset-2">Codolio</a>
-              </p>
-            </div>
+          <motion.div variants={fadeUp(0)} className="mb-10">
+            <p className="eyebrow mb-2">Activity</p>
+            <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight">Dev Activity</h2>
           </motion.div>
 
           {/* GitHub heatmap */}
@@ -526,30 +516,86 @@ export default function Home() {
 
           {/* Problems solved & GitHub summary cards */}
           <motion.div variants={fadeUp(0.2)} className="grid sm:grid-cols-2 gap-4">
-            {/* Solved count */}
-            <motion.div variants={fadeUp(0.2)} whileHover={{ y: -3, transition: { type: "spring", stiffness: 450, damping: 26 } }} className="rounded-xl border border-neutral-200/90 bg-[#FAF9F6] p-5 shadow-[0_4px_20px_-6px_rgba(10,10,10,0.07)] flex items-center justify-between transition-shadow hover:shadow-[0_12px_28px_-6px_rgba(10,10,10,0.12)]">
-              <div>
-                <p className="text-xs text-neutral-400 font-mono uppercase tracking-widest mb-0.5">Problems Solved</p>
-                <p className="text-2xl font-extrabold text-[#0a0a0a]">{stats.problems}</p>
-                <p className="text-xs text-neutral-500">problems across 6+ platforms</p>
+            {/* Codolio problems solved card */}
+            <motion.div
+              variants={fadeUp(0.2)}
+              whileHover={{ y: -3, transition: { type: "spring", stiffness: 450, damping: 26 } }}
+              className="relative overflow-hidden rounded-xl border border-neutral-200/90 bg-[#FAF9F6] p-5 shadow-[0_4px_20px_-6px_rgba(10,10,10,0.07)] flex items-center justify-between gap-4 transition-shadow hover:shadow-[0_12px_28px_-6px_rgba(10,10,10,0.12)]"
+            >
+              {/* Subtle Codolio emblem in card background */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/codolio-logo.svg"
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none select-none absolute right-12 -bottom-3 w-24 h-24 object-contain opacity-[0.07]"
+              />
+              <div className="relative z-10 min-w-0">
+                <p className="text-2xl md:text-3xl font-extrabold tracking-tight text-[#0a0a0a] tabular-nums">
+                  {stats.problems}
+                </p>
+                <p className="mt-1 text-xs text-neutral-500">
+                  DSA problems solved across platforms
+                </p>
               </div>
-              <a href="https://codolio.com/profile/mayankcodes-dev" target="_blank" rel="noopener noreferrer"
-                className="text-xs font-mono text-neutral-500 hover:text-[#0a0a0a] transition-colors inline-flex items-center gap-1">
-                Codolio <ExternalLink className="size-3" />
-              </a>
+              <motion.a
+                href="https://codolio.com/profile/mayankcodes-dev"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Open Codolio profile"
+                title="Codolio profile"
+                whileHover={{ scale: 1.08, y: -1 }}
+                whileTap={{ scale: 0.94 }}
+                transition={{ type: "spring", stiffness: 480, damping: 24 }}
+                className="relative z-10 grid size-11 flex-shrink-0 place-items-center rounded-xl border border-neutral-200/90 bg-white shadow-xs hover:border-neutral-400 hover:shadow-sm transition-colors"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/images/codolio-logo.svg"
+                  alt="Codolio"
+                  className="size-6 object-contain"
+                />
+              </motion.a>
             </motion.div>
 
-            {/* GitHub contributions count */}
-            <motion.div variants={fadeUp(0.25)} whileHover={{ y: -3, transition: { type: "spring", stiffness: 450, damping: 26 } }} className="rounded-xl border border-neutral-200/90 bg-[#FAF9F6] p-5 shadow-[0_4px_20px_-6px_rgba(10,10,10,0.07)] flex items-center justify-between transition-shadow hover:shadow-[0_12px_28px_-6px_rgba(10,10,10,0.12)]">
-              <div>
-                <p className="text-xs text-neutral-400 font-mono uppercase tracking-widest mb-0.5">GitHub</p>
-                <p className="text-2xl font-extrabold text-[#0a0a0a]">{stats.contributions}</p>
-                <p className="text-xs text-neutral-500">total contributions</p>
+            {/* GitHub contributions card */}
+            <motion.div
+              variants={fadeUp(0.25)}
+              whileHover={{ y: -3, transition: { type: "spring", stiffness: 450, damping: 26 } }}
+              className="relative overflow-hidden rounded-xl border border-neutral-200/90 bg-[#FAF9F6] p-5 shadow-[0_4px_20px_-6px_rgba(10,10,10,0.07)] flex items-center justify-between gap-4 transition-shadow hover:shadow-[0_12px_28px_-6px_rgba(10,10,10,0.12)]"
+            >
+              {/* Subtle GitHub emblem in card background */}
+              <svg
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                aria-hidden="true"
+                className="pointer-events-none select-none absolute right-12 -bottom-4 w-24 h-24 text-[#0a0a0a] opacity-[0.045]"
+              >
+                <path d="M12 2C6.477 2 2 6.477 2 12c0 4.418 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.009-.868-.013-1.703-2.782.604-3.369-1.341-3.369-1.341-.454-1.154-1.11-1.462-1.11-1.462-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.268 2.75 1.026A9.564 9.564 0 0 1 12 6.844c.85.004 1.705.115 2.504.337 1.909-1.294 2.747-1.026 2.747-1.026.546 1.377.202 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.933.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.741 0 .267.18.578.688.48C19.138 20.163 22 16.418 22 12c0-5.523-4.477-10-10-10z" />
+              </svg>
+              <div className="relative z-10 min-w-0">
+                <p className="text-2xl md:text-3xl font-extrabold tracking-tight text-[#0a0a0a] tabular-nums">
+                  {stats.contributions}
+                </p>
+                <p className="mt-1 text-xs text-neutral-500">
+                  Total contributions across multiple repos
+                </p>
               </div>
-              <a href="https://github.com/mayankcodes-dev" target="_blank" rel="noopener noreferrer"
-                className="text-xs font-mono text-neutral-500 hover:text-[#0a0a0a] transition-colors inline-flex items-center gap-1">
-                GitHub <ExternalLink className="size-3" />
-              </a>
+              <motion.a
+                href="https://github.com/mayankcodes-dev"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Open GitHub profile"
+                title="GitHub profile"
+                whileHover={{ scale: 1.08, y: -1 }}
+                whileTap={{ scale: 0.94 }}
+                transition={{ type: "spring", stiffness: 480, damping: 24 }}
+                className="relative z-10 grid size-11 flex-shrink-0 place-items-center rounded-xl border border-neutral-200/90 bg-white text-[#0a0a0a] shadow-xs hover:border-neutral-400 hover:shadow-sm transition-colors"
+              >
+                <svg viewBox="0 0 24 24" fill="currentColor" className="size-[22px]" aria-hidden>
+                  <path d="M12 2C6.477 2 2 6.477 2 12c0 4.418 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.009-.868-.013-1.703-2.782.604-3.369-1.341-3.369-1.341-.454-1.154-1.11-1.462-1.11-1.462-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.268 2.75 1.026A9.564 9.564 0 0 1 12 6.844c.85.004 1.705.115 2.504.337 1.909-1.294 2.747-1.026 2.747-1.026.546 1.377.202 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.933.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.741 0 .267.18.578.688.48C19.138 20.163 22 16.418 22 12c0-5.523-4.477-10-10-10z" />
+                </svg>
+              </motion.a>
             </motion.div>
           </motion.div>
         </div>
