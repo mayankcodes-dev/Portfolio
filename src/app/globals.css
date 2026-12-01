@@ -170,7 +170,6 @@
 
   html {
     font-family: var(--font-sans);
-    scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -658,19 +657,19 @@ button, [role="button"] {
 
 /* Light scrollbar — portfolio (white bg) */
 html.scrollbar-light {
-  scrollbar-color: #d4d4d4 #F5F3F0;
+  scrollbar-color: #d4d4d4 #ffffff;
   scrollbar-width: thin;
 }
 html.scrollbar-light::-webkit-scrollbar {
   width: 8px;
 }
 html.scrollbar-light::-webkit-scrollbar-track {
-  background: #F5F3F0;
+  background: #ffffff;
 }
 html.scrollbar-light::-webkit-scrollbar-thumb {
   background: #d4d4d4;
   border-radius: 999px;
-  border: 2px solid #F5F3F0;
+  border: 2px solid #ffffff;
 }
 html.scrollbar-light::-webkit-scrollbar-thumb:hover {
   background: #a3a3a3;

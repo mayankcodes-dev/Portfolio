@@ -32,8 +32,16 @@ export default function SmoothScroll() {
 
     rafId = requestAnimationFrame(raf);
 
+    // Keep Lenis scroll limits synchronized as async images/calendars load
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => lenis.resize())
+        : null;
+    resizeObserver?.observe(document.body);
+
     return () => {
       cancelAnimationFrame(rafId);
+      resizeObserver?.disconnect();
       lenis.destroy();
     };
   }, []);

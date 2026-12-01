@@ -9,23 +9,41 @@ export default function ScrollProgress() {
   const [inFooter, setInFooter]     = useState(false);
 
   useEffect(() => {
-    const update = () => {
-      const el          = document.documentElement;
-      const scrollTop   = el.scrollTop || document.body.scrollTop;
-      const scrollHeight = el.scrollHeight - el.clientHeight;
-      const pct         = scrollHeight > 0 ? (scrollTop / scrollHeight) * 100 : 0;
+    const supportsScrollTimeline =
+      typeof CSS !== "undefined" &&
+      CSS.supports("animation-timeline", "scroll()");
 
-      setProgress(pct);
+    const update = () => {
+      const el           = document.documentElement;
+      const scrollTop    = el.scrollTop || document.body.scrollTop;
+      const scrollHeight = el.scrollHeight - el.clientHeight;
+      const ratio        = scrollHeight > 0 ? scrollTop / scrollHeight : 0;
+
+      setProgress(ratio * 100);
       setShowTop(scrollTop > 300);
 
-      // Detect when footer (black bg) is visible
-      // Switch scrollbar to dark theme when within ~200px of bottom
-      setInFooter(scrollHeight > 0 && scrollTop > scrollHeight - 200);
+      // Sync scrollbar dark/light strictly with footer-shrink animation [0.85 -> 1.0]:
+      // - Turns black right when footer animation starts (ratio >= 0.85)
+      // - Turns white on reverse scroll only after footer animation completely ends (ratio < 0.848)
+      setInFooter((prev) => {
+        if (scrollHeight <= 0) return false;
+        if (supportsScrollTimeline) {
+          return prev ? ratio >= 0.848 : ratio >= 0.85;
+        }
+        const footer = document.querySelector("footer");
+        if (!footer) return false;
+        const rect = footer.getBoundingClientRect();
+        return rect.top < window.innerHeight;
+      });
     };
 
     window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update, { passive: true });
     update();
-    return () => window.removeEventListener("scroll", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
   }, []);
 
   // Inject scrollbar theme class onto <html>
