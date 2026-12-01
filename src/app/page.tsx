@@ -132,12 +132,21 @@ export default function Home() {
 
   const [loaderDone, setLoaderDone] = useState(false);
   const [emailCopied, setEmailCopied] = useState(false);
+  const [isDesktopEmail, setIsDesktopEmail] = useState(false);
   const [isTerminalFullScreen, setIsTerminalFullScreen] = useState(false);
   const [terminalCommand, setTerminalCommand] = useState<string | null>(null);
   const [musicPlaying, setMusicPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const manualPausedRef = useRef(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    const ua = navigator.userAgent || "";
+    const isMobileOrTablet =
+      /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua) ||
+      (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+    setIsDesktopEmail(!isMobileOrTablet);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -384,27 +393,37 @@ export default function Home() {
                 transition={{ duration: 0.6, delay: 1.1, ease: [0.16, 1, 0.3, 1] }}
                 className="mt-8 flex items-center flex-wrap gap-2.5"
               >
-                {SOCIALS.map(({ href, label, path, hoverClass }) => (
-                  <div key={label} className="relative group/tip">
-                    <span className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-[#0a0a0a] px-2 py-1 text-[10px] font-mono text-white opacity-0 transition-opacity duration-150 group-hover/tip:opacity-100 z-50 font-sans">
-                      {label}
-                    </span>
-                    <motion.a
-                      href={href}
-                      target={href.startsWith("mailto") ? undefined : "_blank"}
-                      rel="noopener noreferrer"
-                      aria-label={label}
-                      whileHover={{ scale: 1.09, y: -2 }}
-                      whileTap={{ scale: 0.92 }}
-                      transition={{ type: "spring", stiffness: 520, damping: 24 }}
-                      className={`grid size-10 place-items-center rounded-xl border border-neutral-200 bg-[#F5F3F0] text-neutral-500 transition-colors duration-200 shadow-sm hover:shadow-md ${hoverClass}`}
-                    >
-                      <svg viewBox="0 0 24 24" fill="currentColor" className="size-[15px]" aria-hidden>
-                        <path d={path} />
-                      </svg>
-                    </motion.a>
-                  </div>
-                ))}
+                {SOCIALS.map(({ href, label, path, hoverClass }) => {
+                  const isEmail = href.startsWith("mailto:");
+                  const resolvedHref =
+                    isEmail && isDesktopEmail
+                      ? `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
+                          href.slice("mailto:".length)
+                        )}`
+                      : href;
+                  const openNewTab = resolvedHref.startsWith("http");
+                  return (
+                    <div key={label} className="relative group/tip">
+                      <span className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-[#0a0a0a] px-2 py-1 text-[10px] font-mono text-white opacity-0 transition-opacity duration-150 group-hover/tip:opacity-100 z-50 font-sans">
+                        {label}
+                      </span>
+                      <motion.a
+                        href={resolvedHref}
+                        target={openNewTab ? "_blank" : undefined}
+                        rel={openNewTab ? "noopener noreferrer" : undefined}
+                        aria-label={isEmail ? "Send email to admin@mayankcodes.dev" : label}
+                        whileHover={{ scale: 1.09, y: -2 }}
+                        whileTap={{ scale: 0.92 }}
+                        transition={{ type: "spring", stiffness: 520, damping: 24 }}
+                        className={`grid size-10 place-items-center rounded-xl border border-neutral-200 bg-[#F5F3F0] text-neutral-500 transition-colors duration-200 shadow-sm hover:shadow-md ${hoverClass}`}
+                      >
+                        <svg viewBox="0 0 24 24" fill="currentColor" className="size-[15px]" aria-hidden>
+                          <path d={path} />
+                        </svg>
+                      </motion.a>
+                    </div>
+                  );
+                })}
               </motion.div>
             </div>
           </div>
