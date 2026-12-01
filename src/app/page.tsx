@@ -331,14 +331,14 @@ export default function Home() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.7, delay: 0.4, ease: [0.16, 1, 0.3, 1] }}
-                className="flex justify-between gap-4 mb-12 lg:mb-16 max-w-[200px] sm:max-w-[220px]"
+                className="flex items-start gap-8 sm:gap-10 mb-12 lg:mb-16"
               >
                 <div className="flex flex-col group cursor-default">
                   <span className="text-4xl md:text-5xl font-extrabold tracking-tight text-[#0a0a0a] leading-none tabular-nums">
                     {stats.loading ? "—" : `${problemsCount}${stats.problemsIsFallback ? "+" : ""}`}
                   </span>
                   <span className="text-[12.5px] font-sans text-neutral-400 uppercase tracking-[0.18em] mt-2">
-                    Problems Solved
+                    Problems
                   </span>
                 </div>
                 <div className="flex flex-col group cursor-default">
