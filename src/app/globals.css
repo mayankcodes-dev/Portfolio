@@ -759,13 +759,14 @@ html.scrollbar-dark::-webkit-scrollbar-thumb:hover {
   animation: wave-hand 8.5s ease-in-out 0.35s infinite both;
 }
 
-@keyframes musicBar1 {
-  0%, 100% { transform: scaleY(0.4); }
+@keyframes music-wave {
+  0%, 100% { transform: scaleY(0.24); }
   50% { transform: scaleY(1); }
 }
-@keyframes musicBar2 {
-  0%, 100% { transform: scaleY(1); }
-  50% { transform: scaleY(0.4); }
+
+.music-wave-bar {
+  animation: music-wave 0.72s ease-in-out infinite;
+  will-change: transform;
 }
 
 /* ════════════════════════════════════════════════════════════
@@ -850,7 +851,7 @@ html.scrollbar-dark::-webkit-scrollbar-thumb:hover {
 
 /* Respect OS reduced-motion preference */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *:not(.music-wave-bar), *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

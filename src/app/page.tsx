@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useEffect, useState } from "react";
 import { motion, useInView, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 import gsap from "gsap";
-import { ArrowRight, Mail, ExternalLink, Copy, Check, Terminal } from "lucide-react";
+import { ArrowRight, Mail, ExternalLink, Copy, Check, Terminal, VolumeOff } from "lucide-react";
 import { useHeroStats } from "@/hooks/use-hero-stats";
 import Navbar from "@/components/navbar";
 import { Footer } from "@/components/sections/footer";
@@ -65,13 +65,8 @@ const SOCIALS = [
   },
 ];
 
-/* ─── Music equalizer bar configs (paused in place, never greyed out) ─── */
-const MUSIC_BARS = [
-  { height: "60%", anim: "musicBar1", delay: "0s" },
-  { height: "100%", anim: "musicBar2", delay: "0.15s" },
-  { height: "75%", anim: "musicBar1", delay: "0.3s" },
-  { height: "50%", anim: "musicBar2", delay: "0.45s" },
-] as const;
+/* ─── Music equalizer bar stagger offsets (all bars animate immediately from frame 0) ─── */
+const MUSIC_BAR_DELAYS = ["0s", "-0.18s", "-0.36s", "-0.54s"] as const;
 
 /* ─── Fade-up variant helper ─── */
 const fadeUp = (delay = 0) => ({
@@ -257,6 +252,17 @@ export default function Home() {
         .catch(() => {});
     };
 
+    const syncPlayingState = () => {
+      const active = !audio.paused && !audio.muted;
+      musicPlayingRef.current = active;
+      setMusicPlaying(active);
+    };
+
+    audio.addEventListener("playing", syncPlayingState);
+    audio.addEventListener("pause", syncPlayingState);
+    audio.addEventListener("ended", syncPlayingState);
+    audio.addEventListener("volumechange", syncPlayingState);
+
     window.addEventListener("pointerdown", onGestureUnlock, { passive: true, capture: true });
     window.addEventListener("touchstart", onGestureUnlock, { passive: true, capture: true });
     window.addEventListener("keydown", onGestureUnlock, { passive: true, capture: true });
@@ -264,6 +270,10 @@ export default function Home() {
     return () => {
       detachUnlock();
       detachAudioUnlockRef.current = null;
+      audio.removeEventListener("playing", syncPlayingState);
+      audio.removeEventListener("pause", syncPlayingState);
+      audio.removeEventListener("ended", syncPlayingState);
+      audio.removeEventListener("volumechange", syncPlayingState);
       audio.pause();
       audio.src = "";
       audioRef.current = null;
@@ -854,19 +864,19 @@ export default function Home() {
         aria-label={musicPlaying ? "Pause background music" : "Play background music"}
         onClick={toggleMusic}
       >
-        <span className="flex items-end gap-[2px] h-5">
-          {MUSIC_BARS.map((bar, idx) => (
-            <span
-              key={idx}
-              className="w-[3px] bg-white rounded-sm origin-bottom"
-              style={{
-                height: bar.height,
-                animation: `${bar.anim} 0.8s ease-in-out ${bar.delay} infinite`,
-                animationPlayState: musicPlaying ? "running" : "paused",
-              }}
-            />
-          ))}
-        </span>
+        {musicPlaying ? (
+          <span className="flex items-end gap-[2.5px] h-4" aria-hidden>
+            {MUSIC_BAR_DELAYS.map((delay, idx) => (
+              <span
+                key={idx}
+                className="music-wave-bar w-[3px] h-full bg-white rounded-sm origin-bottom"
+                style={{ animationDelay: delay }}
+              />
+            ))}
+          </span>
+        ) : (
+          <VolumeOff className="size-5" aria-hidden />
+        )}
       </button>
 
       {/* Terminal launcher - bottom-right (mobile + desktop) */}
