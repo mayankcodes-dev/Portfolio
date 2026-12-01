@@ -305,7 +305,7 @@ export default function Home() {
 
         {/* Main grid: [sidebar] | content | photo */}
         <div
-          className="relative mx-auto max-w-[1600px] grid grid-cols-1 lg:grid-cols-[530px_1fr] xl:grid-cols-[72px_580px_1fr]"
+          className="relative mx-auto max-w-[1600px] grid grid-cols-1 lg:grid-cols-[540px_1fr] xl:grid-cols-[72px_600px_1fr] 2xl:grid-cols-[72px_660px_1fr]"
           style={{ minHeight: "100dvh" }}
         >
 
@@ -323,7 +323,7 @@ export default function Home() {
           </div>
 
           {/* ── CONTENT COLUMN ── */}
-          <div ref={heroRightRef} className="flex flex-col justify-between pt-32 pb-12 lg:pt-40 lg:pb-16 z-10 px-6 sm:px-8 md:px-14 lg:pl-14 lg:pr-8 xl:pl-16 xl:pr-10 relative h-full">
+          <div ref={heroRightRef} className="flex flex-col justify-between pt-32 pb-12 lg:pt-40 lg:pb-16 z-10 px-6 sm:px-8 md:px-14 lg:pl-12 lg:pr-6 xl:pl-14 xl:pr-8 relative h-full">
             <div className="flex-1 flex flex-col justify-center">
               {/* Live stats row */}
               <motion.div
@@ -351,24 +351,21 @@ export default function Home() {
                 </div>
               </motion.div>
 
-              {/* Giant Hello + wave */}
+              {/* Giant Hello + wave (sized to stay inside content column with clear gap before photo) */}
               <motion.div
                 initial={{ opacity: 0, y: 50 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 1, delay: 0.6, ease: [0.16, 1, 0.3, 1] }}
               >
                 <h1
-                  className="font-black tracking-[-0.04em] leading-[0.88] text-[#0a0a0a] select-none text-[clamp(4.75rem,18vw,8.5rem)] sm:text-[10rem] md:text-[11rem] lg:text-[12rem] xl:text-[13.5rem]"
+                  className="inline-flex items-center whitespace-nowrap gap-[0.14em] font-black tracking-[-0.04em] leading-[0.88] text-[#0a0a0a] select-none text-[clamp(3.9rem,15.5vw,7.5rem)] sm:text-[7.5rem] md:text-[8.5rem] lg:text-[7.75rem] xl:text-[8.75rem] 2xl:text-[9.75rem]"
                 >
-                  Hello.{" "}
-                  {/* Show wave only when photo column is hidden (< lg) */}
+                  <span>Hello.</span>
                   <span
-                    className="inline-block wave-once lg:hidden"
+                    className="inline-block flex-shrink-0 wave-once text-[0.65em] leading-none mb-[0.04em]"
                     aria-hidden="true"
                     style={{
                       transformOrigin: "70% 80%",
-                      verticalAlign: "middle",
-                      marginBottom: "0.06em",
                     }}
                   >
                     👋
