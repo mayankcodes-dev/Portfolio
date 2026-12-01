@@ -378,9 +378,9 @@ export default function Home() {
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.7, delay: 0.9, ease: [0.16, 1, 0.3, 1] }}
-                className="mt-6 text-neutral-500 text-base md:text-[17px] xl:text-lg leading-relaxed font-sans font-light sm:whitespace-nowrap"
+                className="mt-6 text-neutral-500 text-[17px] sm:text-lg md:text-[19px] xl:text-[20px] leading-relaxed font-sans font-light sm:whitespace-nowrap"
               >
-                I&apos;m Mayank, a software tinkerer obsessed with the craft.
+                I&apos;m Mayank, a software tinkerer obsessed with craft.
               </motion.p>
 
               {/* Social icons */}

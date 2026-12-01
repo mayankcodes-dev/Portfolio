@@ -40,7 +40,7 @@ export const PROFILE = {
   location: "Lucknow, Krishna Nagar, India",
   shortLocation: "Lucknow, India",
   email: "admin@mayankcodes.dev",
-  bio: "A software tinkerer obsessed with the craft, specialising in Next.js, TypeScript, MERN stack, serverless cloud systems, and applied AI workflows. Solves DSA across 6+ platforms (600+ problems solved) and ships production web platforms, healthcare portals, and AI tools.",
+  bio: "A software tinkerer obsessed with craft, specialising in Next.js, TypeScript, MERN stack, serverless cloud systems, and applied AI workflows. Solves DSA across 6+ platforms (600+ problems solved) and ships production web platforms, healthcare portals, and AI tools.",
   aboutBio:
     "Full-Stack Developer & AI Solutions Architect specialising in Next.js, TypeScript, the MERN stack, and applied AI workflows — currently building modular healthcare software at Sagora Healthcare and open to impactful engineering roles and freelance products.",
   openToWork: "Yes (full-time, internships, freelance & contract work)",
