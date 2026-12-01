@@ -85,10 +85,8 @@ const CONTACT_TEXT = `
   Resume    : ${PROFILE.links.resume}`;
 
 const WELCOME_LINES = [
-  "visitor@portfolio:~/assistant (zsh 5.9)",
-  "────────────────────────────────────────────────────────────────",
-  "Type 'help' for built-in commands or 'ask <question>' for AI.",
-  "Shortcuts: Tab autocomplete · ↑/↓ history · Ctrl+L clear · ESC exit",
+  "Portfolio Interactive Shell v1.0.0 — type 'help' or 'ask <question>'",
+  "Use Tab to complete, ↑/↓ for history, 'clear' to clear screen, 'exit' to close.",
 ];
 
 const SHELL_COMMANDS = [
@@ -192,18 +190,15 @@ function renderContent(text: string): React.ReactNode {
   return <>{parts}</>;
 }
 
-/* ─── Prompt component ─── */
-function Prompt() {
+/* ─── Prompt component (matches real MINGW64 / Git Bash terminal prompt) ─── */
+function PromptPrefix() {
   return (
-    <span className="flex-shrink-0 select-none text-[13px] sm:text-[14px] leading-relaxed">
-      <span style={{ color: "#1eff00" }}>visitor</span>
-      <span style={{ color: "#ffffff" }}>@</span>
-      <span style={{ color: "#ffffff" }}>portfolio</span>
-      <span style={{ color: "#5fd7ff" }}> Home </span>
-      <span style={{ color: "#ffff00" }}>~</span>
-      <span style={{ color: "#00d7af" }}> (main)</span>
-      <span style={{ color: "#ffffff" }}>{" $"}</span>
-    </span>
+    <div className="flex flex-wrap items-center gap-x-1.5 text-[12.5px] sm:text-[13.5px] leading-tight select-none">
+      <span style={{ color: "#39d353" }}>visitor@portfolio</span>
+      <span style={{ color: "#bc3fbc" }}>MINGW64</span>
+      <span style={{ color: "#e3b341" }}>~/assistant</span>
+      <span style={{ color: "#58a6ff" }}>(main)</span>
+    </div>
   );
 }
 
@@ -300,7 +295,7 @@ export default function CliAssistant({
 
   useEffect(() => {
     scrollToBottom();
-  }, [lines, loading, scrollToBottom]);
+  }, [lines, loading, typingDone, scrollToBottom]);
 
   useEffect(() => {
     if (!loading && typingDone) {
@@ -337,8 +332,8 @@ export default function CliAssistant({
         return;
       }
 
-      if (lower === "clear") {
-        setLines(WELCOME_LINES.map((l) => mkLine("info", l, lineIdRef.current++)));
+      if (lower === "clear" || lower === "cls") {
+        setLines([]);
         return;
       }
       if (lower === "help")       { pushLines(mkLine("output", HELP_TEXT,       nextId())); return; }
@@ -389,14 +384,9 @@ export default function CliAssistant({
     }
   }, [typingDone, initialCommand, loading, onInitialCommandConsumed, handleCommand]);
 
-  /* ─── Keyboard handler (Enter submit, Tab autocomplete, Ctrl+L clear, History) ─── */
+  /* ─── Keyboard handler (Enter submit, Tab autocomplete, Up/Down history) ─── */
   const handleKeyDown = useCallback(
     (e: KeyboardEvent<HTMLInputElement>) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "l") {
-        e.preventDefault();
-        setLines([]);
-        return;
-      }
       if (e.key === "Tab") {
         e.preventDefault();
         const trimmed = input.trimStart().toLowerCase();
@@ -432,103 +422,109 @@ export default function CliAssistant({
 
   /* ─── Output line colors ─── */
   const lineStyle: Record<LineType, React.CSSProperties> = {
-    input:   { color: "#ffffff" },
-    output:  { color: "#ffffff" },
+    input:   { color: "#f5f5f5" },
+    output:  { color: "#e5e5e5" },
     error:   { color: "#ff5555" },
-    success: { color: "#1eff00" },
-    info:    { color: "#5fd7ff" },
-    ai:      { color: "#ffffff" },
+    success: { color: "#39d353" },
+    info:    { color: "#9ca3af" },
+    ai:      { color: "#e5e5e5" },
   };
 
   /* ─── Body height ─── */
-  const bodyHeight = isFullScreen ? "calc(100dvh - 94px)" : "600px";
+  const bodyHeight = isFullScreen ? "calc(100dvh - 42px)" : "600px";
 
   return (
     <motion.div
       initial={isFullScreen ? { opacity: 0 } : { opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+      transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
       className={
         isFullScreen
-          ? "fixed inset-0 z-[100] flex flex-col rounded-none antialiased bg-[#0a0a0a]"
-          : "w-full rounded-md overflow-hidden antialiased bg-[#0a0a0a]"
+          ? "fixed inset-0 z-[100] flex flex-col rounded-none antialiased bg-[#0c0c0c]"
+          : "w-full rounded-lg overflow-hidden antialiased bg-[#0c0c0c]"
       }
       style={{
         fontFamily: "var(--font-mono, 'JetBrains Mono', 'Cascadia Code', 'Consolas', monospace)",
-        border: isFullScreen ? "none" : "1px solid #262626",
+        border: isFullScreen ? "none" : "1px solid #2e2e2e",
         boxShadow: isFullScreen
           ? "none"
-          : "0 24px 50px -12px rgba(0, 0, 0, 0.55)",
+          : "0 20px 50px -12px rgba(0, 0, 0, 0.6)",
         WebkitFontSmoothing: "antialiased",
         MozOsxFontSmoothing: "grayscale",
       }}
       onClick={focusInput}
     >
-      {/* ── Title Bar ── */}
+      {/* ── Native Terminal Title Bar ── */}
       <div
         className="flex items-center justify-between px-4 py-2.5 select-none flex-shrink-0 gap-2"
-        style={{ background: "#141414", borderBottom: "1px solid #262626" }}
+        style={{ background: "#232323", borderBottom: "1px solid #323232" }}
       >
         <div className="flex items-center gap-2 flex-shrink-0">
           {isFullScreen ? (
             <button
               onClick={onExitFullScreen}
-              className="w-2.5 h-2.5 rounded-full hover:opacity-80 transition-opacity"
+              className="w-3 h-3 rounded-full hover:opacity-80 transition-opacity"
               style={{ background: "#ff5f57" }}
-              title="Close full-screen terminal (ESC)"
+              title="Close terminal (ESC)"
               aria-label="Close terminal"
             />
           ) : (
-            <span className="w-2.5 h-2.5 rounded-full opacity-75" style={{ background: "#ff5f57" }} />
+            <span className="w-3 h-3 rounded-full" style={{ background: "#ff5f57" }} />
           )}
-          <span className="w-2.5 h-2.5 rounded-full opacity-75" style={{ background: "#ffbd2e" }} />
-          <span className="w-2.5 h-2.5 rounded-full opacity-75" style={{ background: "#28c840" }} />
+          <span className="w-3 h-3 rounded-full" style={{ background: "#ffbd2e" }} />
+          <span className="w-3 h-3 rounded-full" style={{ background: "#28c840" }} />
         </div>
 
-        {/* Center title */}
-        <div className="flex flex-col items-center min-w-0 truncate">
-          <span className="text-[11px] font-mono tracking-wide truncate" style={{ color: "#9e9e9e" }}>
-            <span style={{ color: "#1eff00" }}>visitor</span>
-            <span style={{ color: "#d4d4d4" }}>@portfolio</span>
-            <span style={{ color: "#5fd7ff" }} className="hidden sm:inline">:~/assistant</span>
-            <span style={{ color: "#737373" }}> (zsh)</span>
+        {/* Center terminal window title */}
+        <div className="flex-1 text-center min-w-0 truncate">
+          <span className="text-xs font-mono tracking-wide text-neutral-300">
+            MINGW64:/portfolio/assistant
           </span>
         </div>
 
-        <div className="flex items-center gap-2 flex-shrink-0">
-          <span className="text-[11px] font-mono hidden sm:inline" style={{ color: "#6b7280" }}>
-            {isFullScreen ? "ESC · exit" : "zsh — 120×40"}
-          </span>
+        <div className="flex items-center gap-2 flex-shrink-0 w-16 justify-end">
+          {isFullScreen && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onExitFullScreen?.();
+              }}
+              className="text-[11px] font-mono text-neutral-400 hover:text-white transition-colors"
+            >
+              [esc]
+            </button>
+          )}
         </div>
       </div>
 
-      {/* ── Terminal Body ── */}
+      {/* ── Terminal Scrollback + Inline Prompt (unified buffer, no separate chat box) ── */}
       <div
         ref={bodyRef}
         className="overflow-y-auto cursor-text flex-1 px-4 sm:px-6 py-4 sm:py-5"
         style={{
           height: bodyHeight,
-          background: "#0a0a0a",
+          background: "#0c0c0c",
         }}
       >
-        <div className="space-y-0.5">
+        <div className="space-y-1.5">
           {lines.map((line) => (
             <div key={line.id}>
-              {/* Input line (with prompt) */}
+              {/* Executed command line with prompt */}
               {line.type === "input" && (
-                <div className="flex items-start gap-2 mt-3 flex-wrap sm:flex-nowrap">
-                  <Prompt />
-                  <span
-                    className="text-[13px] sm:text-[14px] leading-relaxed break-all"
-                    style={{ color: "#ffffff" }}
-                  >
-                    {line.content}
-                  </span>
+                <div className="mt-3 space-y-1">
+                  <PromptPrefix />
+                  <div className="flex items-start gap-2 text-[13px] sm:text-[14px] leading-relaxed">
+                    <span className="text-neutral-200 select-none">$</span>
+                    <span className="break-all" style={{ color: "#ffffff" }}>
+                      {line.content}
+                    </span>
+                  </div>
                 </div>
               )}
 
-              {/* Output / ai / info / error lines */}
+              {/* Command output / info / error */}
               {line.type !== "input" && (
                 <pre
                   className="text-[13px] sm:text-[14px] leading-relaxed whitespace-pre-wrap break-words"
@@ -538,7 +534,7 @@ export default function CliAssistant({
                   }}
                 >
                   {line.type === "ai" && (
-                    <span style={{ color: "#00d7af" }}>assistant › </span>
+                    <span style={{ color: "#39d353" }}>› </span>
                   )}
                   {renderContent(line.content)}
                 </pre>
@@ -546,76 +542,65 @@ export default function CliAssistant({
             </div>
           ))}
 
-          {/* Loading indicator */}
+          {/* Pending execution dots */}
           {loading && (
-            <div className="flex items-center gap-2 mt-3">
-              <span style={{ color: "#00d7af", fontSize: 14 }}>assistant</span>
-              <span style={{ color: "#616161", fontSize: 14 }}>›</span>
+            <div className="flex items-center gap-2 mt-2">
+              <span style={{ color: "#39d353", fontSize: 14 }}>›</span>
               <LoadingDots />
             </div>
           )}
-        </div>
-      </div>
 
-      {/* ── Input Row ── */}
-      <div
-        className="flex items-center gap-2 px-4 sm:px-6 py-3 flex-shrink-0"
-        style={{
-          background: "#0a0a0a",
-          borderTop: "1px solid #222222",
-        }}
-      >
-        <Prompt />
-
-        <div className="relative flex-1 min-w-0 flex items-center">
-          {input === "" && (
-            <div className="pointer-events-none flex items-center gap-2 text-[13px] sm:text-[14px] leading-none">
-              {!loading && typingDone && (
-                <span
-                  className="inline-block flex-shrink-0"
-                  style={{
-                    width: 8,
-                    height: 15,
-                    background: "#1eff00",
-                    animation: "termCaret 0.9s step-end infinite",
-                    opacity: 0.85,
-                  }}
-                />
-              )}
-              <span style={{ color: "#6b7280" }}>
-                {!typingDone ? "initializing..." : loading ? "" : "type a command..."}
-              </span>
+          {/* Live interactive shell prompt directly inside the terminal buffer */}
+          {!loading && typingDone && (
+            <div className={lines.length > 0 ? "mt-4 space-y-1" : "space-y-1"}>
+              <PromptPrefix />
+              <div className="flex items-center gap-2 text-[13px] sm:text-[14px] leading-relaxed">
+                <span className="text-neutral-200 select-none">$</span>
+                <div className="relative flex-1 min-w-0 flex items-center">
+                  {input === "" && (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none inline-block flex-shrink-0"
+                      style={{
+                        width: 8,
+                        height: 16,
+                        background: "#e5e5e5",
+                        animation: "termCaret 0.9s step-end infinite",
+                      }}
+                    />
+                  )}
+                  <input
+                    ref={inputRef}
+                    type="text"
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    onKeyDown={handleKeyDown}
+                    disabled={loading || !typingDone}
+                    autoComplete="off"
+                    autoCorrect="off"
+                    autoCapitalize="off"
+                    spellCheck={false}
+                    aria-label="Terminal command input"
+                    className={`bg-transparent outline-none min-w-0 w-full ${
+                      input === "" ? "absolute inset-0 opacity-0" : ""
+                    }`}
+                    style={{
+                      color: "#ffffff",
+                      fontSize: 14,
+                      caretColor: "#e5e5e5",
+                    }}
+                  />
+                </div>
+              </div>
             </div>
           )}
-
-          <input
-            ref={inputRef}
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            disabled={loading || !typingDone}
-            autoComplete="off"
-            autoCorrect="off"
-            autoCapitalize="off"
-            spellCheck={false}
-            aria-label="Terminal command input"
-            className={`bg-transparent outline-none min-w-0 w-full ${
-              input === "" ? "absolute inset-0 opacity-0" : ""
-            }`}
-            style={{
-              color: "#ffffff",
-              fontSize: 14,
-              caretColor: "#1eff00",
-            }}
-          />
         </div>
       </div>
 
       {/* Keyframes */}
       <style>{`
         @keyframes termCaret {
-          0%, 100% { opacity: 0.85; }
+          0%, 100% { opacity: 0.9; }
           50%       { opacity: 0; }
         }
       `}</style>
