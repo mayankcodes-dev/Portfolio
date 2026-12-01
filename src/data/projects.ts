@@ -264,6 +264,32 @@ export const projects: Project[] = [
 
   /* ── GROUP ── */
   {
+    id: "rakshak",
+    title: "R.A.K.S.H.A.K.",
+    description:
+      "Browser-based WebGL Counter-UAS training simulator (SIH 2026, Ministry of Defence) with DDQN-adaptive drone swarms, micro-Doppler/RF sensor emulation, and SAPIENT v7 protocol telemetry.",
+    longDescription:
+      "Real-time Autonomous Kinetic Simulation for Hostile Aerial Kill-chains (R.A.K.S.H.A.K.) — built for SIH 2026 PS 26247 (Ministry of Defence / DSSC). Combines Next.js & Three.js WebGL battlespace rendering with a FastAPI backend, DDQN-trained evasive drones & fiber-optic FPV scenarios, micro-Doppler/RF/EO-IR sensor emulation, SAPIENT v7 integration, and after-action decision analytics.",
+    image: "",
+    technologies: [
+      "Next.js",
+      "TypeScript",
+      "Three.js",
+      "React Three Fiber",
+      "FastAPI",
+      "Zustand",
+      "Chart.js",
+      "Tailwind CSS",
+    ],
+    link: "https://rakshak.mayankcodes.dev/",
+    github: "https://github.com/mayankcodes-dev/R.A.K.S.H.A.K",
+    featured: true,
+    isPinned: true,
+    type: "group",
+    period: "2026",
+    tags: ["full-stack"],
+  },
+  {
     id: "paypilot-codeblitz",
     title: "PayPilot-CodeBlitz",
     description: "Autonomous invoice management platform with AI-powered payment tracking and Razorpay integration.",

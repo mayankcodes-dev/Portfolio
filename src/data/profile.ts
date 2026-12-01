@@ -5,15 +5,15 @@
  */
 
 export const STATS_FALLBACK = {
-  dsaTotalSolved: 619,
-  dsaEasy: 199,
-  dsaMedium: 251,
-  dsaHard: 76,
-  dsaActiveDays: 278,
+  dsaTotalSolved: 1000,
+  dsaEasy: 320,
+  dsaMedium: 460,
+  dsaHard: 220,
+  dsaActiveDays: 300,
   dsaCurrentStreak: 136,
   dsaMaxStreak: 136,
   dsaPlatforms: {
-    leetcode: 431,
+    leetcode: 432,
     codestudio: 19,
     geeksforgeeks: 76,
     codechef: 87,
@@ -21,7 +21,7 @@ export const STATS_FALLBACK = {
     hackerrank: 4,
     atcoder: 0,
   },
-  githubTotalContributions: 1518,
+  githubTotalContributions: 2500,
 };
 
 export interface ExperienceItem {
@@ -40,7 +40,7 @@ export const PROFILE = {
   location: "Lucknow, Krishna Nagar, India",
   shortLocation: "Lucknow, India",
   email: "admin@mayankcodes.dev",
-  bio: "A software tinkerer obsessed with the craft, specialising in Next.js, TypeScript, MERN stack, serverless cloud systems, and applied AI workflows. Solves DSA across 6 platforms (510+ problems solved) and ships production web platforms, healthcare portals, and AI tools.",
+  bio: "A software tinkerer obsessed with the craft, specialising in Next.js, TypeScript, MERN stack, serverless cloud systems, and applied AI workflows. Solves DSA across 6+ platforms (600+ problems solved) and ships production web platforms, healthcare portals, and AI tools.",
   aboutBio:
     "Full-Stack Developer & AI Solutions Architect specialising in Next.js, TypeScript, the MERN stack, and applied AI workflows — currently building modular healthcare software at Sagora Healthcare and open to impactful engineering roles and freelance products.",
   openToWork: "Yes (full-time, internships, freelance & contract work)",

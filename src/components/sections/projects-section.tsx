@@ -7,7 +7,16 @@ import { projects } from "@/data/projects";
 import { NpmPackageBadge, NpmInstallCommand } from "@/components/shared/npm-package-bar";
 
 /* ── Pinned projects in explicit order ──────────────────────────────────── */
-const PINNED_ORDER = ["yoyo", "cliniq", "flight-shield", "spotsync", "note-keeper", "mayank-developer", "reducate-university"];
+const PINNED_ORDER = [
+  "yoyo",
+  "cliniq",
+  "rakshak",
+  "flight-shield",
+  "spotsync",
+  "note-keeper",
+  "mayank-developer",
+  "reducate-university",
+];
 const pinnedProjects = projects
   .filter((p) => p.isPinned)
   .sort((a, b) => {
@@ -83,8 +92,8 @@ function ProjectImage({
 
   return (
     <div
-      className={`relative w-full h-full overflow-hidden rounded-xl border border-neutral-200 shadow-sm ${
-        isSvg ? "bg-gradient-to-br from-[#fafafa] to-[#f2efea]" : "bg-neutral-50"
+      className={`relative w-full h-full overflow-hidden rounded-xl border border-neutral-200/90 shadow-[0_10px_28px_-8px_rgba(10,10,10,0.12)] ${
+        isSvg ? "bg-gradient-to-br from-[#FAF9F6] to-[#f2efea]" : "bg-[#FAF9F6]"
       }`}
     >
       {/* Shimmer while loading */}
@@ -137,7 +146,7 @@ function ProjectImage({
 /* ── Main section ─────────────────────────────────────────────────────────── */
 export default function ProjectsSection() {
   return (
-    <section id="projects" className="relative border-t border-neutral-100 bg-[#EFECE7]">
+    <section id="projects" className="relative border-t border-neutral-200/70 bg-[#EFECE7]">
       <div className="absolute inset-0 bg-grid opacity-30 pointer-events-none" aria-hidden />
 
       <div className="relative mx-auto max-w-5xl px-6 md:px-8 pt-20 md:pt-28 z-10">
@@ -148,7 +157,7 @@ export default function ProjectsSection() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-          className="mb-14 flex flex-wrap items-end justify-between gap-4"
+          className="mb-10 md:mb-14 flex flex-wrap items-end justify-between gap-4"
         >
           <div>
             <p className="eyebrow mb-2">Featured Projects</p>
@@ -161,28 +170,32 @@ export default function ProjectsSection() {
 
       </div>
 
-      {/* Sticky stacking project rows — opaque section bg so stacked rows cover cleanly */}
+      {/* Sticky stacking project rows on mobile & desktop — opaque section bg + top depth shadow */}
       <div className="relative">
         {pinnedProjects.map((project, i) => (
           <div
             key={project.id}
-            className={`relative md:sticky bg-[#EFECE7] ${i > 0 ? "border-t border-neutral-200/70" : ""}`}
+            className={`sticky bg-[#EFECE7] ${
+              i > 0
+                ? "border-t border-neutral-200/80 shadow-[0_-12px_28px_-14px_rgba(10,10,10,0.14)]"
+                : ""
+            }`}
             style={{
-              top: `${80 + i * 6}px`,
+              top: `calc(74px + ${i * 5}px)`,
               zIndex: i + 1,
             }}
           >
             <div className="absolute inset-0 bg-grid opacity-30 pointer-events-none" aria-hidden />
             <motion.article
-              initial={{ opacity: 0, y: 40 }}
+              initial={{ opacity: 0, y: 32 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-60px" }}
-              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-              className="relative z-10 mx-auto max-w-5xl px-6 md:px-8 pb-16 md:pb-20 pt-10 md:pt-12 flex flex-col md:flex-row gap-8 md:gap-12"
+              viewport={{ once: true, margin: "-20px" }}
+              transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+              className="relative z-10 mx-auto max-w-5xl px-5 sm:px-6 md:px-8 pb-8 pt-6 md:pb-20 md:pt-12 flex flex-col md:flex-row gap-4 md:gap-12"
             >
 
               {/* ── Image panel ── */}
-              <div className="w-full md:w-[45%] flex-shrink-0 aspect-[16/10]">
+              <div className="w-full md:w-[45%] flex-shrink-0 aspect-[16/9] md:aspect-[16/10]">
                 <ProjectImage
                   image={project.image}
                   link={project.link}
@@ -192,10 +205,10 @@ export default function ProjectsSection() {
               </div>
 
               {/* ── Content panel ── */}
-              <div className="flex flex-col justify-center gap-4 flex-1 min-w-0">
+              <div className="flex flex-col justify-center gap-2.5 md:gap-4 flex-1 min-w-0">
                 {/* Title + npm package badge */}
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <h3 className="text-2xl md:text-[1.65rem] font-bold tracking-tight text-[#0a0a0a] leading-tight">
+                  <h3 className="text-xl sm:text-2xl md:text-[1.65rem] font-bold tracking-tight text-[#0a0a0a] leading-tight">
                     {project.title}
                   </h3>
                   {project.packageName && (
@@ -207,7 +220,7 @@ export default function ProjectsSection() {
                 </div>
 
                 {/* Description */}
-                <p className="text-[15px] leading-relaxed text-neutral-500">
+                <p className="text-[13.5px] sm:text-[15px] leading-relaxed text-neutral-600 line-clamp-3 sm:line-clamp-none">
                   {project.longDescription ?? project.description}
                 </p>
 
@@ -216,7 +229,7 @@ export default function ProjectsSection() {
                   {project.technologies.map((t) => (
                     <span
                       key={t}
-                      className="text-[11px] font-mono text-neutral-500 bg-black/[0.04] border border-neutral-200 rounded-md px-2 py-0.5"
+                      className="text-[10.5px] sm:text-[11px] font-mono text-neutral-600 bg-[#FAF9F6] border border-neutral-200/90 rounded-md px-2 py-0.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
                     >
                       {t}
                     </span>

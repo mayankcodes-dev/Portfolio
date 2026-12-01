@@ -1,33 +1,60 @@
 import { NextResponse } from "next/server";
-
-/**
- * Server-side proxy for the LeetCode calendar data.
- *
- * WHY: alfa-leetcode-api.onrender.com is a free Render instance — it sleeps
- * after 15 minutes of inactivity and takes 30–50s to cold-start. A client-side
- * fetch with an 8s timeout always times out on a cold start.
- *
- * The server-side `next: { revalidate }` ISR cache means:
- *   - First ever request: may be slow (Render cold start), cached for 12h
- *   - All subsequent requests within 12h: instant (served from Next.js cache)
- *   - Vercel's edge cache makes this globally fast
- *
- * GET /api/leetcode-calendar  →  { submissionCalendar: "{...}" } | { error }
- */
+import { fetchWithRetry } from "@/lib/fetch-with-retry";
 
 const USERNAME = "mayankcodes-dev";
-const REVALIDATE = 43200; // 12 hours
+const REVALIDATE = 3600; // 1 hour
+
+const LC_CALENDAR_QUERY = `query ($username: String!) {
+  matchedUser(username: $username) {
+    userCalendar { submissionCalendar }
+  }
+}`;
 
 export async function GET() {
+  // Primary: official LeetCode GraphQL (fast, avoids free Render cold starts)
   try {
-    const res = await fetch(
+    const res = await fetchWithRetry(
+      "https://leetcode.com/graphql",
+      {
+        method: "POST",
+        next: { revalidate: REVALIDATE },
+        headers: {
+          "Content-Type": "application/json",
+          Referer: "https://leetcode.com",
+          "User-Agent": "Mozilla/5.0",
+        },
+        body: JSON.stringify({ query: LC_CALENDAR_QUERY, variables: { username: USERNAME } }),
+      },
+      { retries: 1, timeoutMs: 7000 }
+    );
+
+    if (res.ok) {
+      const json = await res.json();
+      const submissionCalendar = json?.data?.matchedUser?.userCalendar?.submissionCalendar;
+      if (submissionCalendar) {
+        return NextResponse.json(
+          { submissionCalendar },
+          {
+            headers: {
+              "Cache-Control": `public, s-maxage=${REVALIDATE}, stale-while-revalidate=1800`,
+            },
+          }
+        );
+      }
+    }
+  } catch {
+    // Fall through to alfa-leetcode-api mirror
+  }
+
+  // Secondary mirror: alfa-leetcode-api
+  try {
+    const res = await fetchWithRetry(
       `https://alfa-leetcode-api.onrender.com/${USERNAME}/calendar`,
       {
-        signal: AbortSignal.timeout(15000),
-        // ISR: cache on the server for 12 hours — clients get instant responses
         next: { revalidate: REVALIDATE },
         headers: { Accept: "application/json" },
-      }
+      },
+      { retries: 1, timeoutMs: 12000 }
     );
 
     if (!res.ok) throw new Error(`LeetCode calendar API ${res.status}`);
@@ -36,7 +63,7 @@ export async function GET() {
 
     return NextResponse.json(data, {
       headers: {
-        "Cache-Control": `public, s-maxage=${REVALIDATE}, stale-while-revalidate=3600`,
+        "Cache-Control": `public, s-maxage=${REVALIDATE}, stale-while-revalidate=1800`,
       },
     });
   } catch {

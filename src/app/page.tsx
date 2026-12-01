@@ -136,6 +136,9 @@ export default function Home() {
   const [terminalCommand, setTerminalCommand] = useState<string | null>(null);
   const [musicPlaying, setMusicPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const manualPausedRef = useRef(false);
+  const audioUnlockedRef = useRef(false);
+  const loaderDoneRef = useRef(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -196,23 +199,118 @@ export default function Home() {
     return () => window.removeEventListener("toggle-terminal-fullscreen", handler);
   }, []);
 
+  // Preload audio immediately and unlock silently if user interacts during boot loader
   useEffect(() => {
-    if (!loaderDone) return;
     const audio = new Audio("/music.mp3");
     audio.loop = true;
     audio.volume = 0.35;
+    audio.preload = "auto";
+    audio.load();
     audioRef.current = audio;
-    audio.play().then(() => setMusicPlaying(true)).catch(() => setMusicPlaying(false));
-    return () => { audio.pause(); audio.src = ""; };
+
+    const onEarlyInteraction = (e: Event) => {
+      if ((e.target as HTMLElement | null)?.closest?.('[data-music-toggle="true"]')) return;
+      if (audioUnlockedRef.current || !audioRef.current) return;
+      audioUnlockedRef.current = true;
+
+      if (!loaderDoneRef.current) {
+        audio.muted = true;
+        audio
+          .play()
+          .then(() => {
+            if (!loaderDoneRef.current) {
+              audio.pause();
+              audio.currentTime = 0;
+            } else if (!manualPausedRef.current) {
+              audio.muted = false;
+              setMusicPlaying(true);
+            }
+          })
+          .catch(() => {
+            audio.muted = false;
+            audioUnlockedRef.current = false;
+          });
+      }
+    };
+
+    window.addEventListener("pointerdown", onEarlyInteraction, { passive: true, capture: true });
+    window.addEventListener("touchstart", onEarlyInteraction, { passive: true, capture: true });
+    window.addEventListener("keydown", onEarlyInteraction, { passive: true, capture: true });
+
+    return () => {
+      window.removeEventListener("pointerdown", onEarlyInteraction, { capture: true });
+      window.removeEventListener("touchstart", onEarlyInteraction, { capture: true });
+      window.removeEventListener("keydown", onEarlyInteraction, { capture: true });
+      audio.pause();
+      audio.src = "";
+      audioRef.current = null;
+    };
+  }, []);
+
+  // Auto-start music right as terminal loader finishes (with first-gesture fallback if autoplay blocked)
+  useEffect(() => {
+    loaderDoneRef.current = loaderDone;
+    if (!loaderDone || manualPausedRef.current) return;
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    let retryBound = false;
+    const cleanupRetry = () => {
+      if (!retryBound) return;
+      retryBound = false;
+      window.removeEventListener("pointerdown", onGestureStart, { capture: true });
+      window.removeEventListener("touchstart", onGestureStart, { capture: true });
+      window.removeEventListener("keydown", onGestureStart, { capture: true });
+    };
+
+    const onGestureStart = (e: Event) => {
+      if ((e.target as HTMLElement | null)?.closest?.('[data-music-toggle="true"]')) return;
+      cleanupRetry();
+      if (!manualPausedRef.current) startPlayback();
+    };
+
+    const startPlayback = () => {
+      if (manualPausedRef.current || !audioRef.current) return;
+      audioRef.current.muted = false;
+      audioRef.current
+        .play()
+        .then(() => {
+          audioUnlockedRef.current = true;
+          setMusicPlaying(true);
+          cleanupRetry();
+        })
+        .catch(() => {
+          setMusicPlaying(false);
+          if (!retryBound) {
+            retryBound = true;
+            window.addEventListener("pointerdown", onGestureStart, { capture: true });
+            window.addEventListener("touchstart", onGestureStart, { capture: true });
+            window.addEventListener("keydown", onGestureStart, { capture: true });
+          }
+        });
+    };
+
+    startPlayback();
+    return cleanupRetry;
   }, [loaderDone]);
 
   const toggleMusic = () => {
-    if (!audioRef.current) return;
+    const audio = audioRef.current;
+    if (!audio) return;
     if (musicPlaying) {
-      audioRef.current.pause();
+      manualPausedRef.current = true;
+      audio.pause();
       setMusicPlaying(false);
     } else {
-      audioRef.current.play().then(() => setMusicPlaying(true)).catch(() => {});
+      manualPausedRef.current = false;
+      audio.muted = false;
+      audio
+        .play()
+        .then(() => {
+          audioUnlockedRef.current = true;
+          setMusicPlaying(true);
+        })
+        .catch(() => {});
     }
   };
 
@@ -292,15 +390,15 @@ export default function Home() {
               >
                 <div className="flex flex-col group cursor-default">
                   <span className="text-4xl md:text-5xl font-extrabold tracking-tight text-[#0a0a0a] leading-none tabular-nums">
-                    {stats.loading ? "—" : problemsCount}
+                    {stats.loading ? "—" : `${problemsCount}${stats.problemsIsFallback ? "+" : ""}`}
                   </span>
                   <span className="text-[12.5px] font-sans text-neutral-400 uppercase tracking-[0.18em] mt-2">
-                    DSA Solved
+                    Problems Solved
                   </span>
                 </div>
                 <div className="flex flex-col group cursor-default">
                   <span className="text-4xl md:text-5xl font-extrabold tracking-tight text-[#0a0a0a] leading-none tabular-nums">
-                    {stats.loading ? "—" : contributionsCount}
+                    {stats.loading ? "—" : `${contributionsCount}${stats.contributionsIsFallback ? "+" : ""}`}
                   </span>
                   <span className="text-[12.5px] font-sans text-neutral-400 uppercase tracking-[0.18em] mt-2">
                     Contributions
@@ -440,8 +538,9 @@ export default function Home() {
       <SkillsSection />
 
       {/* ══════════════════════════ DEV ACTIVITY ══════════════════════════ */}
-      <Section className="border-t border-neutral-100 bg-[#F5F3F0]" id="github-activity">
-        <div className="mx-auto max-w-6xl px-6 md:px-8 py-16 md:py-20">
+      <Section className="relative border-t border-neutral-200/70 bg-[#F5F3F0]" id="github-activity">
+        <div className="absolute inset-0 bg-grid opacity-[0.18] pointer-events-none" aria-hidden />
+        <div className="relative z-10 mx-auto max-w-6xl px-6 md:px-8 py-16 md:py-20">
           <motion.div variants={fadeUp(0)} className="mb-10 flex items-end justify-between gap-4">
             <div>
               <p className="eyebrow mb-2">Activity</p>
@@ -467,21 +566,21 @@ export default function Home() {
             <LeetCodeCalendar />
           </motion.div>
 
-          {/* DSA & GitHub summary cards */}
+          {/* Problems solved & GitHub summary cards */}
           <motion.div variants={fadeUp(0.2)} className="grid sm:grid-cols-2 gap-4">
             {/* Solved count */}
-            <motion.div variants={fadeUp(0.2)} whileHover={{ y: -3, transition: { duration: 0.2 } }} className="rounded-xl border border-neutral-200 bg-[#F5F3F0] p-5 shadow-sm flex items-center transition-shadow hover:shadow-md">
+            <motion.div variants={fadeUp(0.2)} whileHover={{ y: -3, transition: { duration: 0.2 } }} className="rounded-xl border border-neutral-200/90 bg-[#FAF9F6] p-5 shadow-[0_4px_20px_-6px_rgba(10,10,10,0.07)] flex items-center transition-shadow hover:shadow-[0_12px_28px_-6px_rgba(10,10,10,0.12)]">
               <div>
-                <p className="text-xs text-neutral-400 font-mono uppercase tracking-widest mb-0.5">DSA Solved</p>
+                <p className="text-xs text-neutral-400 font-mono uppercase tracking-widest mb-0.5">Problems Solved</p>
                 <p className="text-2xl font-extrabold text-[#0a0a0a]">{stats.problems}</p>
-                <p className="text-xs text-neutral-500">problems across 6 platforms</p>
+                <p className="text-xs text-neutral-500">problems across 6+ platforms</p>
               </div>
               <a href="https://codolio.com/profile/mayankcodes-dev" target="_blank" rel="noopener noreferrer"
                 className="ml-auto btn btn-outline btn-sm text-xs">Profile</a>
             </motion.div>
 
             {/* GitHub contributions count */}
-            <motion.div variants={fadeUp(0.25)} whileHover={{ y: -3, transition: { duration: 0.2 } }} className="rounded-xl border border-neutral-200 bg-[#F5F3F0] p-5 shadow-sm flex items-center transition-shadow hover:shadow-md">
+            <motion.div variants={fadeUp(0.25)} whileHover={{ y: -3, transition: { duration: 0.2 } }} className="rounded-xl border border-neutral-200/90 bg-[#FAF9F6] p-5 shadow-[0_4px_20px_-6px_rgba(10,10,10,0.07)] flex items-center transition-shadow hover:shadow-[0_12px_28px_-6px_rgba(10,10,10,0.12)]">
               <div>
                 <p className="text-xs text-neutral-400 font-mono uppercase tracking-widest mb-0.5">GitHub</p>
                 <p className="text-2xl font-extrabold text-[#0a0a0a]">{stats.contributions}</p>
@@ -498,8 +597,8 @@ export default function Home() {
       <ProjectsSection />
 
       {/* ══════════════════════════ CERTIFICATIONS ══════════════════════════ */}
-      <Section className="relative border-t border-neutral-100 bg-[#EFECE7]" id="certs">
-        <div className="absolute inset-0 bg-grid opacity-30 pointer-events-none" aria-hidden />
+      <Section className="relative border-t border-neutral-200/70 bg-[#F5F3F0]" id="certs">
+        <div className="absolute inset-0 bg-grid opacity-[0.18] pointer-events-none" aria-hidden />
         <div className="relative mx-auto max-w-6xl px-6 md:px-8 py-20 md:py-28 z-10">
           <motion.div variants={fadeUp(0)} className="mb-10 flex items-end justify-between gap-4">
             <div>
@@ -536,8 +635,9 @@ export default function Home() {
       </Section>
 
       {/* ══════════════════════════ CONTACT CTA ══════════════════════════ */}
-      <Section id="contact" className="border-t border-neutral-100 bg-[#EFECE7]">
-        <div className="mx-auto max-w-6xl px-6 md:px-8 py-24 md:py-32">
+      <Section id="contact" className="relative border-t border-neutral-200/70 bg-[#EFECE7]">
+        <div className="absolute inset-0 bg-grid opacity-30 pointer-events-none" aria-hidden />
+        <div className="relative z-10 mx-auto max-w-6xl px-6 md:px-8 py-24 md:py-32">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
 
             {/* ── Left: copy + action buttons inside matching Bento Card ── */}
@@ -621,7 +721,7 @@ export default function Home() {
                   href="https://www.google.com/maps/dir//Krishna+Nagar,+Lucknow,+Uttar+Pradesh"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-neutral-200 bg-[#F5F3F0] text-xs font-semibold text-[#0a0a0a] hover:border-neutral-400 hover:shadow-sm transition-all"
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-neutral-200/90 bg-[#FAF9F6] text-xs font-semibold text-[#0a0a0a] hover:border-neutral-400 shadow-[0_2px_8px_rgba(10,10,10,0.05)] transition-all"
                 >
                   <MapPin className="size-3.5 text-neutral-500" />
                   Get Directions
@@ -630,7 +730,7 @@ export default function Home() {
 
               {/* Map card */}
               <div
-                className="relative overflow-hidden rounded-2xl border border-neutral-200 shadow-sm"
+                className="relative overflow-hidden rounded-2xl border border-neutral-200/90 bg-[#FAF9F6] shadow-[0_12px_32px_-8px_rgba(10,10,10,0.12)]"
                 style={{ height: "380px" }}
               >
                 {/* Blue glowing pulse — centered on embed location */}
@@ -674,6 +774,7 @@ export default function Home() {
 
       {/* Music toggle button - above terminal launcher */}
       <button
+        data-music-toggle="true"
         className="flex fixed bottom-[4.25rem] md:bottom-[4.75rem] right-4 md:right-6 z-40 items-center justify-center h-11 w-11 md:h-12 md:w-12 rounded-full bg-[#0a0a0a] text-white shadow-lg hover:bg-neutral-800 hover:scale-105 transition-all duration-200 border border-neutral-700/60"
         title={musicPlaying ? "Pause music" : "Play music"}
         aria-label={musicPlaying ? "Pause background music" : "Play background music"}

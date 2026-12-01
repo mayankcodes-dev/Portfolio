@@ -4,26 +4,19 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, Command } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { LogoMark } from "@/components/logo";
 
 const NAV_LINKS = [
-  { label: "Home",         href: "/"               },
-  { label: "Projects",     href: "/#projects"      },
-  { label: "Certificates", href: "/#certs"         },
-  { label: "Contact",      href: "/#contact"       },
+  { label: "Home",         href: "/"          },
+  { label: "Projects",     href: "/#projects" },
+  { label: "Certificates", href: "/#certs"    },
+  { label: "Contact",      href: "/#contact"  },
 ];
-
-const HOME_SECTION_PILLS = [
-  { id: "contact",  href: "/#contact"  },
-  { id: "certs",    href: "/#certs"    },
-  { id: "projects", href: "/#projects" },
-] as const;
 
 export default function Navbar() {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
-  const [activeHomeHref, setActiveHomeHref] = useState("/");
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -34,26 +27,7 @@ export default function Navbar() {
     }
 
     const onScroll = () => {
-      const y = window.scrollY;
-      setScrolled(y > window.innerHeight * 0.30);
-
-      // Determine active section cleanly (single pill glides along with scroll)
-      const docHeight = document.documentElement.scrollHeight;
-      if (y + window.innerHeight >= docHeight - 120 && document.getElementById("contact")) {
-        setActiveHomeHref("/#contact");
-        return;
-      }
-
-      const threshold = window.innerHeight * 0.42;
-      let matched = "/";
-      for (const sec of HOME_SECTION_PILLS) {
-        const el = document.getElementById(sec.id);
-        if (el && el.getBoundingClientRect().top <= threshold) {
-          matched = sec.href;
-          break;
-        }
-      }
-      setActiveHomeHref(matched);
+      setScrolled(window.scrollY > window.innerHeight * 0.30);
     };
 
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -64,9 +38,8 @@ export default function Navbar() {
   useEffect(() => setMenuOpen(false), [pathname]);
 
   const isActive = (href: string) => {
-    if (pathname === "/") return href === activeHomeHref;
     if (href.startsWith("/#")) return false;
-    return pathname.startsWith(href);
+    return href === "/" ? pathname === "/" : pathname.startsWith(href);
   };
 
   return (
@@ -95,9 +68,6 @@ export default function Navbar() {
               <Link
                 key={href}
                 href={href}
-                onClick={() => {
-                  if (pathname === "/" && href.startsWith("/#")) setActiveHomeHref(href);
-                }}
                 className={`relative px-3.5 py-1.5 text-sm font-medium rounded-full transition-colors ${
                   isActive(href)
                     ? "text-[#0a0a0a]"
@@ -115,35 +85,15 @@ export default function Navbar() {
                 {label}
               </Link>
             ))}
-            <button
-              type="button"
-              onClick={() => window.dispatchEvent(new CustomEvent("open-command-palette"))}
-              aria-label="Open command palette"
-              title="Command Palette (Ctrl/⌘ + K)"
-              className="ml-1 inline-flex items-center gap-1 rounded-full border border-neutral-200 bg-white/70 px-2.5 py-1 text-[11px] font-mono text-neutral-500 hover:border-neutral-400 hover:text-[#0a0a0a] transition-colors"
-            >
-              <Command className="size-3" />
-              <span>K</span>
-            </button>
           </div>
 
-          {/* ── Mobile controls: Command Palette + hamburger ── */}
-          <div className="md:hidden flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => window.dispatchEvent(new CustomEvent("open-command-palette"))}
-              aria-label="Open command palette"
-              className="inline-flex items-center gap-1 rounded-full border border-neutral-200 bg-white/70 px-2.5 py-1 text-[11px] font-mono text-neutral-600"
-            >
-              <Command className="size-3" />
-              <span>Menu</span>
-            </button>
-            <button
-              className="grid size-7 place-items-center rounded-full text-neutral-600"
-              onClick={() => setMenuOpen((o) => !o)}
-              aria-label="Toggle menu"
-              aria-expanded={menuOpen}
-            >
+          {/* ── Mobile hamburger ── */}
+          <button
+            className="md:hidden grid size-7 place-items-center rounded-full text-neutral-600"
+            onClick={() => setMenuOpen((o) => !o)}
+            aria-label="Toggle menu"
+            aria-expanded={menuOpen}
+          >
             <AnimatePresence mode="wait">
               {menuOpen ? (
                 <motion.span
@@ -167,8 +117,7 @@ export default function Navbar() {
                 </motion.span>
               )}
             </AnimatePresence>
-            </button>
-          </div>
+          </button>
         </div>
 
         {/* ── Mobile dropdown ── */}
@@ -186,10 +135,7 @@ export default function Navbar() {
                   <Link
                     key={href}
                     href={href}
-                    onClick={() => {
-                      if (pathname === "/" && href.startsWith("/#")) setActiveHomeHref(href);
-                      setMenuOpen(false);
-                    }}
+                    onClick={() => setMenuOpen(false)}
                     className={`flex items-center px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${
                       isActive(href)
                         ? "bg-neutral-50 text-[#0a0a0a]"

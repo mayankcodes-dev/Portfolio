@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 import { PROFILE, STATS_FALLBACK } from "@/data/profile";
+import { fetchWithRetry } from "@/lib/fetch-with-retry";
 
 export const dynamic = "force-dynamic";
 
 const UPSTREAM_REVALIDATE = 300; // 5 minutes
 const USERNAME = "mayankcodes-dev";
+const LKG_MAX_AGE_MS = 12 * 60 * 60 * 1000; // 12h last-known-good tolerance
 
 /* ── Fallback constants (sourced from profile.ts) ─────────────────── */
 const FB = {
@@ -27,6 +29,10 @@ const FB = {
 };
 
 type DsaStats = typeof FB.dsa;
+
+/* ── Warm runtime Last-Known-Good (LKG) cache ─────────────────────── */
+let lkgDsa: { value: DsaStats; at: number } | null = null;
+let lkgGithub: { value: number; at: number } | null = null;
 
 /* ── Helpers ───────────────────────────────────────────────────────── */
 function parseNum(s: string | undefined): number | null {
@@ -74,19 +80,16 @@ function computeStreaks(dates: Set<string>): { currentStreak: number; maxStreak:
   return { currentStreak, maxStreak };
 }
 
-/* ── Primary DSA source: official Codolio profile JSON API ─────────── */
+/* ── Tier 1 DSA: official Codolio profile JSON API ────────────────── */
 async function fetchCodolio(): Promise<DsaStats | null> {
   try {
-    const res = await fetch(
+    const res = await fetchWithRetry(
       `https://api.codolio.com/profile?userKey=${encodeURIComponent(USERNAME)}`,
       {
-        signal: AbortSignal.timeout(8000),
-        headers: {
-          "User-Agent": "Mozilla/5.0",
-          Accept: "application/json",
-        },
+        headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" },
         next: { revalidate: UPSTREAM_REVALIDATE },
-      }
+      },
+      { retries: 2, timeoutMs: 7000 }
     );
     if (!res.ok) return null;
 
@@ -144,24 +147,25 @@ async function fetchCodolio(): Promise<DsaStats | null> {
   }
 }
 
-/* ── Secondary DSA fallback: CodEyes HTML meta/SSR scrape ──────────── */
+/* ── Tier 2 DSA: CodEyes meta/SSR scrape ──────────────────────────── */
 async function fetchCodEyes(): Promise<DsaStats | null> {
   try {
-    const res = await fetch(`https://codeyes.in/u/${USERNAME}`, {
-      signal: AbortSignal.timeout(8000),
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
-          "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-        Accept: "text/html,application/xhtml+xml",
+    const res = await fetchWithRetry(
+      `https://codeyes.in/u/${USERNAME}`,
+      {
+        headers: {
+          "User-Agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
+            "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+          Accept: "text/html,application/xhtml+xml",
+        },
+        next: { revalidate: UPSTREAM_REVALIDATE },
       },
-      next: { revalidate: UPSTREAM_REVALIDATE },
-    });
+      { retries: 1, timeoutMs: 6000 }
+    );
     if (!res.ok) return null;
 
     const html = await res.text();
-
-    // Matches both "607 problems solved" (meta description) and "Solved 607"
     const totalMatch =
       html.match(/([\d,]+)\s+problems?\s+solved/i) ??
       html.match(/Solved\s+([\d,]+)/i) ??
@@ -170,9 +174,58 @@ async function fetchCodEyes(): Promise<DsaStats | null> {
     const total = parseNum(totalMatch?.[1]);
     if (!total || total < 50) return null;
 
+    return { ...FB.dsa, totalSolved: total };
+  } catch {
+    return null;
+  }
+}
+
+/* ── Tier 3 DSA: LeetCode direct GraphQL if aggregators are down ──── */
+async function fetchLeetCodeDirect(): Promise<DsaStats | null> {
+  try {
+    const query = `query ($username: String!) {
+      matchedUser(username: $username) {
+        submitStatsGlobal { acSubmissionNum { difficulty count } }
+        userCalendar { streak totalActiveDays }
+      }
+    }`;
+    const res = await fetchWithRetry(
+      "https://leetcode.com/graphql",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Referer: "https://leetcode.com",
+          "User-Agent": "Mozilla/5.0",
+        },
+        body: JSON.stringify({ query, variables: { username: USERNAME } }),
+        next: { revalidate: UPSTREAM_REVALIDATE },
+      },
+      { retries: 1, timeoutMs: 6000 }
+    );
+    if (!res.ok) return null;
+
+    const json = await res.json();
+    const ac: Array<{ difficulty: string; count: number }> =
+      json?.data?.matchedUser?.submitStatsGlobal?.acSubmissionNum ?? [];
+    const byDiff = Object.fromEntries(ac.map((x) => [x.difficulty, x.count]));
+    const lcTotal = typeof byDiff.All === "number" ? byDiff.All : 0;
+    if (lcTotal < 50) return null;
+
+    const cal = json?.data?.matchedUser?.userCalendar;
+    const baselineOtherPlatforms = Object.entries(STATS_FALLBACK.dsaPlatforms)
+      .filter(([k]) => k !== "leetcode")
+      .reduce((sum, [, count]) => sum + count, 0);
+
     return {
       ...FB.dsa,
-      totalSolved: total,
+      totalSolved: lcTotal + baselineOtherPlatforms,
+      easy: byDiff.Easy ?? FB.dsa.easy,
+      medium: byDiff.Medium ?? FB.dsa.medium,
+      hard: byDiff.Hard ?? FB.dsa.hard,
+      activeDays: cal?.totalActiveDays ?? FB.dsa.activeDays,
+      currentStreak: cal?.streak ?? FB.dsa.currentStreak,
+      platforms: { ...FB.dsa.platforms, leetcode: lcTotal },
     };
   } catch {
     return null;
@@ -187,27 +240,30 @@ async function fetchGitHubContributions(): Promise<{ total: number; source: stri
     try {
       const now = new Date();
       const from = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
-      const res = await fetch("https://api.github.com/graphql", {
-        method: "POST",
-        signal: AbortSignal.timeout(8000),
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          query: `query {
-            user(login: "${USERNAME}") {
-              contributionsCollection(
-                from: "${from.toISOString()}"
-                to: "${now.toISOString()}"
-              ) {
-                contributionCalendar { totalContributions }
+      const res = await fetchWithRetry(
+        "https://api.github.com/graphql",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            query: `query {
+              user(login: "${USERNAME}") {
+                contributionsCollection(
+                  from: "${from.toISOString()}"
+                  to: "${now.toISOString()}"
+                ) {
+                  contributionCalendar { totalContributions }
+                }
               }
-            }
-          }`,
-        }),
-        next: { revalidate: UPSTREAM_REVALIDATE },
-      });
+            }`,
+          }),
+          next: { revalidate: UPSTREAM_REVALIDATE },
+        },
+        { retries: 1, timeoutMs: 7000 }
+      );
 
       if (res.ok) {
         const json = await res.json();
@@ -223,16 +279,22 @@ async function fetchGitHubContributions(): Promise<{ total: number; source: stri
     }
   }
 
-  // Primary unauthenticated live source: GitHub's own contributions fragment
+  // Tier 2: GitHub's own contributions fragment
   try {
-    const res = await fetch(`https://github.com/users/${USERNAME}/contributions`, {
-      signal: AbortSignal.timeout(8000),
-      headers: {
-        "User-Agent": "Mozilla/5.0",
-        Accept: "text/html",
+    const res = await fetchWithRetry(
+      `https://github.com/users/${USERNAME}/contributions`,
+      {
+        headers: {
+          "User-Agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
+            "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+          Accept: "text/html,application/xhtml+xml",
+          "Accept-Language": "en-US,en;q=0.9",
+        },
+        next: { revalidate: UPSTREAM_REVALIDATE },
       },
-      next: { revalidate: UPSTREAM_REVALIDATE },
-    });
+      { retries: 2, timeoutMs: 7000 }
+    );
     if (res.ok) {
       const html = await res.text();
       const match = html.match(/([\d,]+)\s+contributions?\s+in\s+the\s+last\s+year/i);
@@ -245,11 +307,12 @@ async function fetchGitHubContributions(): Promise<{ total: number; source: stri
     // Fall through to jogruber mirror
   }
 
-  // Third-tier fallback: jogruber rolling 365-day sum
+  // Tier 3: jogruber rolling 365-day sum
   try {
-    const res = await fetch(
+    const res = await fetchWithRetry(
       `https://github-contributions-api.jogruber.de/v4/${USERNAME}?y=last`,
-      { signal: AbortSignal.timeout(8000), next: { revalidate: UPSTREAM_REVALIDATE } }
+      { next: { revalidate: UPSTREAM_REVALIDATE } },
+      { retries: 2, timeoutMs: 7000 }
     );
     if (!res.ok) return null;
     const data = await res.json();
@@ -277,33 +340,69 @@ async function fetchGitHubContributions(): Promise<{ total: number; source: stri
   }
 }
 
-/* ── Route handler ────────────────────────────────────────────────── */
-export async function GET() {
-  const [codolioResult, ghResult] = await Promise.allSettled([
-    fetchCodolio(),
-    fetchGitHubContributions(),
-  ]);
-
-  let dsa = codolioResult.status === "fulfilled" ? codolioResult.value : null;
-  let dsaSource = dsa ? "codolio" : "fallback";
-
-  if (!dsa) {
-    dsa = await fetchCodEyes();
-    if (dsa) dsaSource = "codeyes";
+async function resolveDsaStats(): Promise<{ dsa: DsaStats; source: string }> {
+  const codolio = await fetchCodolio();
+  if (codolio) {
+    lkgDsa = { value: codolio, at: Date.now() };
+    return { dsa: codolio, source: "codolio" };
   }
 
-  const finalDsa = dsa ?? FB.dsa;
-  const ghResolved = ghResult.status === "fulfilled" ? ghResult.value : null;
-  const contributions = ghResolved?.total ?? FB.github.totalContributions;
-  const githubSource = ghResolved?.source ?? "fallback";
+  const codeyes = await fetchCodEyes();
+  if (codeyes) {
+    lkgDsa = { value: codeyes, at: Date.now() };
+    return { dsa: codeyes, source: "codeyes" };
+  }
+
+  const lcDirect = await fetchLeetCodeDirect();
+  if (lcDirect) {
+    lkgDsa = { value: lcDirect, at: Date.now() };
+    return { dsa: lcDirect, source: "leetcode-direct" };
+  }
+
+  if (lkgDsa && Date.now() - lkgDsa.at < LKG_MAX_AGE_MS) {
+    return { dsa: lkgDsa.value, source: "lkg-cache" };
+  }
+
+  return { dsa: FB.dsa, source: "fallback" };
+}
+
+async function resolveGithubStats(): Promise<{ total: number; source: string }> {
+  const live = await fetchGitHubContributions();
+  if (live) {
+    lkgGithub = { value: live.total, at: Date.now() };
+    return live;
+  }
+
+  if (lkgGithub && Date.now() - lkgGithub.at < LKG_MAX_AGE_MS) {
+    return { total: lkgGithub.value, source: "lkg-cache" };
+  }
+
+  return { total: FB.github.totalContributions, source: "fallback" };
+}
+
+/* ── Route handler ────────────────────────────────────────────────── */
+export async function GET() {
+  const [dsaRes, ghRes] = await Promise.allSettled([
+    resolveDsaStats(),
+    resolveGithubStats(),
+  ]);
+
+  const dsaResolved =
+    dsaRes.status === "fulfilled"
+      ? dsaRes.value
+      : { dsa: FB.dsa, source: "fallback" };
+  const ghResolved =
+    ghRes.status === "fulfilled"
+      ? ghRes.value
+      : { total: FB.github.totalContributions, source: "fallback" };
 
   return NextResponse.json(
     {
-      dsa: finalDsa,
-      github: { totalContributions: contributions, profileUrl: FB.github.profileUrl },
+      dsa: dsaResolved.dsa,
+      github: { totalContributions: ghResolved.total, profileUrl: FB.github.profileUrl },
       // Legacy field for backward compat with any old code reading `.leetcode`
-      leetcode: finalDsa.totalSolved,
-      sources: { dsa: dsaSource, github: githubSource },
+      leetcode: dsaResolved.dsa.totalSolved,
+      sources: { dsa: dsaResolved.source, github: ghResolved.source },
     },
     {
       headers: {

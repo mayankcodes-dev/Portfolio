@@ -29,7 +29,7 @@ export default function ActivityHeatmapCard({
   const displayTotal = totalCount ?? 0;
 
   return (
-    <div className="rounded-xl border border-neutral-200 bg-[#F5F3F0] shadow-sm px-6 pt-5 pb-5">
+    <div className="rounded-xl border border-neutral-200/90 bg-[#FAF9F6] shadow-[0_4px_20px_-6px_rgba(10,10,10,0.07)] px-6 pt-5 pb-5">
       <p className="text-[10px] font-mono text-neutral-400 uppercase tracking-widest mb-4">
         {label}
       </p>
