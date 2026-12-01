@@ -97,16 +97,16 @@ export function NpmInstallCommand({ command, compact = false }: NpmInstallButton
       onClick={handleCopy}
       aria-label={`Copy command: ${command}`}
       title="Copy install command"
-      className={`inline-flex items-center gap-2 rounded-lg border border-neutral-200 bg-white/80 hover:border-neutral-400 hover:bg-white text-neutral-700 font-mono transition-colors ${
+      className={`micro-spring inline-flex items-center gap-2 rounded-lg border border-[#B42E2D] bg-[#CB3837] hover:bg-[#B42E2D] hover:border-[#9E2423] text-white font-mono shadow-sm ${
         compact ? "px-2.5 py-1 text-[11px]" : "px-3 py-1.5 text-xs"
       }`}
     >
-      <span className="text-neutral-400 select-none">$</span>
+      <span className="text-white/75 select-none">$</span>
       <span className="truncate">{command}</span>
       {copied ? (
-        <Check className="size-3 text-emerald-600 flex-shrink-0" />
+        <Check className="size-3 text-white flex-shrink-0" />
       ) : (
-        <Copy className="size-3 text-neutral-400 flex-shrink-0" />
+        <Copy className="size-3 text-white/90 flex-shrink-0" />
       )}
     </button>
   );

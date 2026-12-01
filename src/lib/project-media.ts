@@ -22,14 +22,19 @@ export function isDarkBadgeMedia(projectId?: string, src?: string): boolean {
   return projectId === "rakshak" || Boolean(src && src.includes("rakshak-logo"));
 }
 
+export function buildLiveScreenshotUrl(link: string, waitSeconds = 7): string {
+  const cleanUrl = link.trim();
+  return `https://image.thum.io/get/width/1200/crop/750/wait/${waitSeconds}/noanimate/${cleanUrl}`;
+}
+
 export function buildMicrolinkScreenshotUrl(
   link: string,
   attempt = 0,
-  waitFor = 10000,
+  waitForTimeout = 8000,
 ): string {
   const base = `https://api.microlink.io?url=${encodeURIComponent(
     link,
-  )}&screenshot=true&meta=false&embed=screenshot.url&waitFor=${waitFor}`;
+  )}&screenshot=true&meta=false&embed=screenshot.url&waitUntil=networkidle0&waitForTimeout=${waitForTimeout}`;
   return attempt > 0 ? `${base}&_r=${attempt}` : base;
 }
 

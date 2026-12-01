@@ -7,7 +7,7 @@ import { X, ExternalLink, Code2 } from "lucide-react";
 import { NpmPackageBadge, NpmInstallCommand } from "@/components/shared/npm-package-bar";
 import type { Project } from "@/data/projects";
 import {
-  buildMicrolinkScreenshotUrl,
+  buildLiveScreenshotUrl,
   getInitialMediaStage,
   isDarkBadgeMedia,
   isTransparentLogoMedia,
@@ -25,7 +25,7 @@ function ModalMediaPreview({ project }: { project: Project }) {
 
   const src =
     stage === "live" && project.link
-      ? buildMicrolinkScreenshotUrl(project.link, 0, 10000)
+      ? buildLiveScreenshotUrl(project.link, 7)
       : stage === "preview"
       ? project.image
       : "";

@@ -294,18 +294,20 @@ export default function Home() {
         style={{ transformOrigin: "bottom center" }}
       >
 
+      {/* ══════════════════════════ HERO + SKILLS (Unified surface, zero split) ══════════════════════════ */}
+      <div className="relative w-full bg-[#F5F3F0]">
+        {/* Continuous background grid across Hero and Skills */}
+        <div className="absolute inset-0 bg-grid opacity-[0.18] pointer-events-none" aria-hidden />
+
       {/* ══════════════════════════ HERO ══════════════════════════ */}
       <main
         id="hero"
-        className="relative w-full bg-[#F5F3F0]"
+        className="relative w-full"
         style={{ minHeight: "100dvh" }}
       >
-        {/* Background grid */}
-        <div className="absolute inset-0 bg-grid opacity-[0.18] pointer-events-none" aria-hidden />
-
         {/* Main grid: [sidebar] | content | photo */}
         <div
-          className="relative mx-auto max-w-[1600px] grid grid-cols-1 lg:grid-cols-[540px_1fr] xl:grid-cols-[72px_600px_1fr] 2xl:grid-cols-[72px_660px_1fr]"
+          className="relative mx-auto max-w-[1600px] grid grid-cols-1 lg:grid-cols-[560px_1fr] xl:grid-cols-[72px_650px_1fr] 2xl:grid-cols-[72px_700px_1fr]"
           style={{ minHeight: "100dvh" }}
         >
 
@@ -351,18 +353,20 @@ export default function Home() {
                 </div>
               </motion.div>
 
-              {/* Giant Hello + wave (sized to stay inside content column with clear gap before photo) */}
+              {/* Giant Hello + smaller wave hand (waves 3.5s, waits 5s, repeats on Hero open) */}
               <motion.div
                 initial={{ opacity: 0, y: 50 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 1, delay: 0.6, ease: [0.16, 1, 0.3, 1] }}
               >
                 <h1
-                  className="inline-flex items-center whitespace-nowrap gap-[0.14em] font-black tracking-[-0.04em] leading-[0.88] text-[#0a0a0a] select-none text-[clamp(3.9rem,15.5vw,7.5rem)] sm:text-[7.5rem] md:text-[8.5rem] lg:text-[7.75rem] xl:text-[8.75rem] 2xl:text-[9.75rem]"
+                  className="inline-flex items-center whitespace-nowrap gap-[0.10em] font-black tracking-[-0.04em] leading-[0.88] text-[#0a0a0a] select-none text-[clamp(4.4rem,16.5vw,8.25rem)] sm:text-[8.75rem] md:text-[9.5rem] lg:text-[9.25rem] xl:text-[10.75rem] 2xl:text-[11.5rem]"
                 >
                   <span>Hello.</span>
                   <span
-                    className="inline-block flex-shrink-0 wave-once text-[0.65em] leading-none mb-[0.04em]"
+                    className={`inline-block flex-shrink-0 text-[0.40em] leading-none mb-[0.02em] ${
+                      loaderDone ? "wave-once" : ""
+                    }`}
                     aria-hidden="true"
                     style={{
                       transformOrigin: "70% 80%",
@@ -489,10 +493,11 @@ export default function Home() {
 
       {/* ══════════════════════════ SKILLS ══════════════════════════ */}
       <SkillsSection />
+      </div>
 
-      {/* ══════════════════════════ DEV ACTIVITY ══════════════════════════ */}
-      <Section className="relative border-t border-neutral-200/70 bg-[#F5F3F0]" id="github-activity">
-        <div className="absolute inset-0 bg-grid opacity-[0.18] pointer-events-none" aria-hidden />
+      {/* ══════════════════════════ DEV ACTIVITY (Pure white + Figma dot board) ══════════════════════════ */}
+      <Section className="relative border-t border-neutral-200/70 bg-white" id="github-activity">
+        <div className="absolute inset-0 bg-dots opacity-80 pointer-events-none" aria-hidden />
         <div className="relative z-10 mx-auto max-w-6xl px-6 md:px-8 py-16 md:py-20">
           <motion.div variants={fadeUp(0)} className="mb-10 flex items-end justify-between gap-4">
             <div>
@@ -553,9 +558,9 @@ export default function Home() {
       {/* ══════════════════════════ PROJECTS ══════════════════════════ */}
       <ProjectsSection />
 
-      {/* ══════════════════════════ CERTIFICATIONS ══════════════════════════ */}
-      <Section className="relative border-t border-neutral-200/70 bg-[#F5F3F0]" id="certs">
-        <div className="absolute inset-0 bg-grid opacity-[0.18] pointer-events-none" aria-hidden />
+      {/* ══════════════════════════ CERTIFICATIONS (Pure white + Figma dot board) ══════════════════════════ */}
+      <Section className="relative border-t border-neutral-200/70 bg-white" id="certs">
+        <div className="absolute inset-0 bg-dots opacity-80 pointer-events-none" aria-hidden />
         <div className="relative mx-auto max-w-6xl px-6 md:px-8 py-20 md:py-28 z-10">
           <motion.div variants={fadeUp(0)} className="mb-10 flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -581,8 +586,8 @@ export default function Home() {
       </Section>
 
       {/* ══════════════════════════ CONTACT CTA ══════════════════════════ */}
-      <Section id="contact" className="relative border-t border-neutral-200/70 bg-[#EFECE7]">
-        <div className="absolute inset-0 bg-grid opacity-30 pointer-events-none" aria-hidden />
+      <Section id="contact" className="relative border-t border-neutral-200/70 bg-[#F5F3F0]">
+        <div className="absolute inset-0 bg-grid opacity-[0.18] pointer-events-none" aria-hidden />
         <div className="relative z-10 mx-auto max-w-6xl px-6 md:px-8 py-24 md:py-32">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
 

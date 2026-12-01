@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { Code2 } from "lucide-react";
 import {
+  buildLiveScreenshotUrl,
   buildMicrolinkScreenshotUrl,
   isDarkBadgeMedia,
   isStaticLogoProject,
@@ -143,13 +144,13 @@ export default function ProjectCover({
     }
   }, [projectId, image, link, staticOnly]);
 
-  /* Stagger live Microlink requests slightly so /projects grid avoids rate-limit bursts */
+  /* Stagger live screenshot requests slightly on /projects grid */
   useEffect(() => {
     isMounted.current = true;
     if (!staticOnly && link) {
       const t = setTimeout(() => {
         if (isMounted.current) setStage("loading");
-      }, 600);
+      }, 300);
       return () => {
         clearTimeout(t);
         isMounted.current = false;
@@ -160,12 +161,12 @@ export default function ProjectCover({
     };
   }, [staticOnly, link]);
 
-  /* Safety timeout if Microlink hangs on an unreachable deployment */
+  /* Safety timeout if screenshot capture hangs on an unreachable deployment */
   useEffect(() => {
     if (stage !== "loading") return;
     const t = setTimeout(() => {
       if (isMounted.current) setStage(fallbackStage);
-    }, 18000);
+    }, 24000);
     return () => clearTimeout(t);
   }, [stage, fallbackStage]);
 
@@ -189,20 +190,13 @@ export default function ProjectCover({
 
   function handleLiveError() {
     if (!isMounted.current) return;
-    const maxRetries = image ? 1 : 2;
-    if (attempt < maxRetries) {
-      const nextAttempt = attempt + 1;
-      const delay = image ? 1800 : [3000, 8000][attempt] ?? 8000;
-      retryTimer.current = setTimeout(() => {
-        if (isMounted.current) {
-          setAttempt(nextAttempt);
-          setStage("loading");
-        }
-      }, delay);
-      setStage("skeleton");
-    } else {
-      setStage(fallbackStage);
+    if (attempt === 0) {
+      // Fall back once to Microlink before falling back to bundled preview/placeholder
+      setAttempt(1);
+      setStage("loading");
+      return;
     }
+    setStage(fallbackStage);
   }
 
   const isPreviewStage = stage === "preview-loading" || stage === "preview-loaded";
@@ -260,7 +254,11 @@ export default function ProjectCover({
         <img
           ref={liveImgRef}
           key={attempt}
-          src={buildMicrolinkScreenshotUrl(link, attempt, 10000)}
+          src={
+            attempt === 0
+              ? buildLiveScreenshotUrl(link, 7)
+              : buildMicrolinkScreenshotUrl(link, 0, 8000)
+          }
           alt={title}
           className={`absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-300 ${
             stage === "loaded" ? "opacity-100" : "opacity-0"

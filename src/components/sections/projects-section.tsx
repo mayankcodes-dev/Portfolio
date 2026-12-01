@@ -6,7 +6,7 @@ import { ExternalLink, Code2 } from "lucide-react";
 import { projects } from "@/data/projects";
 import { NpmPackageBadge, NpmInstallCommand } from "@/components/shared/npm-package-bar";
 import {
-  buildMicrolinkScreenshotUrl,
+  buildLiveScreenshotUrl,
   getInitialMediaStage,
   isDarkBadgeMedia,
   isTransparentLogoMedia,
@@ -80,7 +80,7 @@ function ProjectImage({
     setLoaded(false);
   }, [projectId, image, link]);
 
-  const mlUrl = link ? buildMicrolinkScreenshotUrl(link, 0, 10000) : "";
+  const liveUrl = link ? buildLiveScreenshotUrl(link, 7) : "";
 
   const topTechs = technologies.slice(0, 3);
 
@@ -92,7 +92,7 @@ function ProjectImage({
       : "linear-gradient(135deg, #f4f4f5 0%, #e4e4e7 100%)";
 
   const src =
-    stage === "live" ? mlUrl : stage === "preview" ? image : "";
+    stage === "live" ? liveUrl : stage === "preview" ? image : "";
   const isTransparentLogo = isTransparentLogoMedia(projectId, src);
   const isDarkBadge = isDarkBadgeMedia(projectId, src);
 
@@ -104,13 +104,13 @@ function ProjectImage({
     }
   }, [src, stage]);
 
-  /* Safety timeout when Microlink hangs on an unreachable site */
+  /* Safety timeout when live capture stalls on a sleeping/unreachable site */
   useEffect(() => {
     if (stage !== "live" || loaded) return;
     const t = setTimeout(() => {
       setLoaded(false);
       setStage(image ? "preview" : "placeholder");
-    }, 18000);
+    }, 24000);
     return () => clearTimeout(t);
   }, [stage, loaded, image]);
 
@@ -189,8 +189,8 @@ function ProjectImage({
 /* ── Main section ─────────────────────────────────────────────────────────── */
 export default function ProjectsSection() {
   return (
-    <section id="projects" className="relative border-t border-neutral-200/70 bg-[#EFECE7]">
-      <div className="absolute inset-0 bg-grid opacity-30 pointer-events-none" aria-hidden />
+    <section id="projects" className="relative border-t border-neutral-200/70 bg-[#F5F3F0]">
+      <div className="absolute inset-0 bg-grid opacity-[0.18] pointer-events-none" aria-hidden />
 
       <div className="relative mx-auto max-w-5xl px-6 md:px-8 pt-20 md:pt-28 z-10">
 
@@ -218,7 +218,7 @@ export default function ProjectsSection() {
         {pinnedProjects.map((project, i) => (
           <div
             key={project.id}
-            className={`sticky bg-[#EFECE7] ${
+            className={`sticky bg-[#F5F3F0] ${
               i > 0
                 ? "border-t border-neutral-200/80 shadow-[0_-12px_28px_-14px_rgba(10,10,10,0.14)]"
                 : ""
@@ -228,7 +228,7 @@ export default function ProjectsSection() {
               zIndex: i + 1,
             }}
           >
-            <div className="absolute inset-0 bg-grid opacity-30 pointer-events-none" aria-hidden />
+            <div className="absolute inset-0 bg-grid opacity-[0.18] pointer-events-none" aria-hidden />
             <motion.article
               initial={{ opacity: 0, y: 32 }}
               whileInView={{ opacity: 1, y: 0 }}

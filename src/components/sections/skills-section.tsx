@@ -9,8 +9,7 @@ export default function SkillsSection() {
   const cat = skillCategories[active];
 
   return (
-    <section id="skills" className="relative bg-[#EFECE7]">
-      <div className="absolute inset-0 bg-grid opacity-30 pointer-events-none" aria-hidden />
+    <section id="skills" className="relative bg-transparent">
       <div className="relative z-10 mx-auto max-w-6xl px-6 md:px-8 py-20 md:py-28">
 
         {/* ── Header ── */}
