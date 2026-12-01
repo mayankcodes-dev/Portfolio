@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useEffect, useState } from "react";
 import { motion, useInView, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 import gsap from "gsap";
-import { ArrowRight, Mail, MapPin, ExternalLink, Copy, Check, Terminal } from "lucide-react";
+import { ArrowRight, Mail, ExternalLink, Copy, Check, Terminal } from "lucide-react";
 import { useHeroStats } from "@/hooks/use-hero-stats";
 import Navbar from "@/components/navbar";
 import { Footer } from "@/components/sections/footer";
@@ -137,8 +137,6 @@ export default function Home() {
   const [musicPlaying, setMusicPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const manualPausedRef = useRef(false);
-  const audioUnlockedRef = useRef(false);
-  const loaderDoneRef = useRef(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -199,7 +197,7 @@ export default function Home() {
     return () => window.removeEventListener("toggle-terminal-fullscreen", handler);
   }, []);
 
-  // Preload audio immediately and unlock silently if user interacts during boot loader
+  // Preload audio on mount
   useEffect(() => {
     const audio = new Audio("/music.mp3");
     audio.loop = true;
@@ -208,90 +206,29 @@ export default function Home() {
     audio.load();
     audioRef.current = audio;
 
-    const onEarlyInteraction = (e: Event) => {
-      if ((e.target as HTMLElement | null)?.closest?.('[data-music-toggle="true"]')) return;
-      if (audioUnlockedRef.current || !audioRef.current) return;
-      audioUnlockedRef.current = true;
-
-      if (!loaderDoneRef.current) {
-        audio.muted = true;
-        audio
-          .play()
-          .then(() => {
-            if (!loaderDoneRef.current) {
-              audio.pause();
-              audio.currentTime = 0;
-            } else if (!manualPausedRef.current) {
-              audio.muted = false;
-              setMusicPlaying(true);
-            }
-          })
-          .catch(() => {
-            audio.muted = false;
-            audioUnlockedRef.current = false;
-          });
-      }
-    };
-
-    window.addEventListener("pointerdown", onEarlyInteraction, { passive: true, capture: true });
-    window.addEventListener("touchstart", onEarlyInteraction, { passive: true, capture: true });
-    window.addEventListener("keydown", onEarlyInteraction, { passive: true, capture: true });
-
     return () => {
-      window.removeEventListener("pointerdown", onEarlyInteraction, { capture: true });
-      window.removeEventListener("touchstart", onEarlyInteraction, { capture: true });
-      window.removeEventListener("keydown", onEarlyInteraction, { capture: true });
       audio.pause();
       audio.src = "";
       audioRef.current = null;
     };
   }, []);
 
-  // Auto-start music right as terminal loader finishes (with first-gesture fallback if autoplay blocked)
+  // Auto-start music only when boot terminal loader ends (never on arbitrary key/pointer input)
   useEffect(() => {
-    loaderDoneRef.current = loaderDone;
     if (!loaderDone || manualPausedRef.current) return;
     const audio = audioRef.current;
     if (!audio) return;
 
-    let retryBound = false;
-    const cleanupRetry = () => {
-      if (!retryBound) return;
-      retryBound = false;
-      window.removeEventListener("pointerdown", onGestureStart, { capture: true });
-      window.removeEventListener("touchstart", onGestureStart, { capture: true });
-      window.removeEventListener("keydown", onGestureStart, { capture: true });
-    };
-
-    const onGestureStart = (e: Event) => {
-      if ((e.target as HTMLElement | null)?.closest?.('[data-music-toggle="true"]')) return;
-      cleanupRetry();
-      if (!manualPausedRef.current) startPlayback();
-    };
-
-    const startPlayback = () => {
-      if (manualPausedRef.current || !audioRef.current) return;
-      audioRef.current.muted = false;
-      audioRef.current
-        .play()
-        .then(() => {
-          audioUnlockedRef.current = true;
-          setMusicPlaying(true);
-          cleanupRetry();
-        })
-        .catch(() => {
-          setMusicPlaying(false);
-          if (!retryBound) {
-            retryBound = true;
-            window.addEventListener("pointerdown", onGestureStart, { capture: true });
-            window.addEventListener("touchstart", onGestureStart, { capture: true });
-            window.addEventListener("keydown", onGestureStart, { capture: true });
-          }
-        });
-    };
-
-    startPlayback();
-    return cleanupRetry;
+    audio.muted = false;
+    audio
+      .play()
+      .then(() => {
+        setMusicPlaying(true);
+      })
+      .catch(() => {
+        // Browser autoplay policy blocked unprompted playback; keep paused for manual button toggle
+        setMusicPlaying(false);
+      });
   }, [loaderDone]);
 
   const toggleMusic = () => {
@@ -307,7 +244,6 @@ export default function Home() {
       audio
         .play()
         .then(() => {
-          audioUnlockedRef.current = true;
           setMusicPlaying(true);
         })
         .catch(() => {});
@@ -458,9 +394,10 @@ export default function Home() {
                       target={href.startsWith("mailto") ? undefined : "_blank"}
                       rel="noopener noreferrer"
                       aria-label={label}
-                      whileHover={{ scale: 1.08, y: -2 }}
+                      whileHover={{ scale: 1.09, y: -2 }}
                       whileTap={{ scale: 0.92 }}
-                      className={`grid size-10 place-items-center rounded-xl border border-neutral-200 bg-[#F5F3F0] text-neutral-500 transition-all duration-200 shadow-sm hover:shadow-md ${hoverClass}`}
+                      transition={{ type: "spring", stiffness: 520, damping: 24 }}
+                      className={`grid size-10 place-items-center rounded-xl border border-neutral-200 bg-[#F5F3F0] text-neutral-500 transition-colors duration-200 shadow-sm hover:shadow-md ${hoverClass}`}
                     >
                       <svg viewBox="0 0 24 24" fill="currentColor" className="size-[15px]" aria-hidden>
                         <path d={path} />
@@ -475,7 +412,7 @@ export default function Home() {
           {/* ── PHOTO COLUMN — sticky, fills viewport height ── */}
           <div
             ref={heroPhotoRef}
-            className="relative hidden lg:block group/hero cursor-none"
+            className="relative hidden lg:block group/hero"
             style={{ position: "sticky", top: 0, height: "100dvh", alignSelf: "end", overflow: "hidden" }}
             onMouseMove={handleMouseMove}
             onMouseLeave={handleMouseLeave}
@@ -569,25 +506,29 @@ export default function Home() {
           {/* Problems solved & GitHub summary cards */}
           <motion.div variants={fadeUp(0.2)} className="grid sm:grid-cols-2 gap-4">
             {/* Solved count */}
-            <motion.div variants={fadeUp(0.2)} whileHover={{ y: -3, transition: { duration: 0.2 } }} className="rounded-xl border border-neutral-200/90 bg-[#FAF9F6] p-5 shadow-[0_4px_20px_-6px_rgba(10,10,10,0.07)] flex items-center transition-shadow hover:shadow-[0_12px_28px_-6px_rgba(10,10,10,0.12)]">
+            <motion.div variants={fadeUp(0.2)} whileHover={{ y: -3, transition: { type: "spring", stiffness: 450, damping: 26 } }} className="rounded-xl border border-neutral-200/90 bg-[#FAF9F6] p-5 shadow-[0_4px_20px_-6px_rgba(10,10,10,0.07)] flex items-center justify-between transition-shadow hover:shadow-[0_12px_28px_-6px_rgba(10,10,10,0.12)]">
               <div>
                 <p className="text-xs text-neutral-400 font-mono uppercase tracking-widest mb-0.5">Problems Solved</p>
                 <p className="text-2xl font-extrabold text-[#0a0a0a]">{stats.problems}</p>
                 <p className="text-xs text-neutral-500">problems across 6+ platforms</p>
               </div>
               <a href="https://codolio.com/profile/mayankcodes-dev" target="_blank" rel="noopener noreferrer"
-                className="ml-auto btn btn-outline btn-sm text-xs">Profile</a>
+                className="text-xs font-mono text-neutral-500 hover:text-[#0a0a0a] transition-colors inline-flex items-center gap-1">
+                Codolio <ExternalLink className="size-3" />
+              </a>
             </motion.div>
 
             {/* GitHub contributions count */}
-            <motion.div variants={fadeUp(0.25)} whileHover={{ y: -3, transition: { duration: 0.2 } }} className="rounded-xl border border-neutral-200/90 bg-[#FAF9F6] p-5 shadow-[0_4px_20px_-6px_rgba(10,10,10,0.07)] flex items-center transition-shadow hover:shadow-[0_12px_28px_-6px_rgba(10,10,10,0.12)]">
+            <motion.div variants={fadeUp(0.25)} whileHover={{ y: -3, transition: { type: "spring", stiffness: 450, damping: 26 } }} className="rounded-xl border border-neutral-200/90 bg-[#FAF9F6] p-5 shadow-[0_4px_20px_-6px_rgba(10,10,10,0.07)] flex items-center justify-between transition-shadow hover:shadow-[0_12px_28px_-6px_rgba(10,10,10,0.12)]">
               <div>
                 <p className="text-xs text-neutral-400 font-mono uppercase tracking-widest mb-0.5">GitHub</p>
                 <p className="text-2xl font-extrabold text-[#0a0a0a]">{stats.contributions}</p>
                 <p className="text-xs text-neutral-500">total contributions</p>
               </div>
               <a href="https://github.com/mayankcodes-dev" target="_blank" rel="noopener noreferrer"
-                className="ml-auto btn btn-outline btn-sm text-xs">Profile</a>
+                className="text-xs font-mono text-neutral-500 hover:text-[#0a0a0a] transition-colors inline-flex items-center gap-1">
+                GitHub <ExternalLink className="size-3" />
+              </a>
             </motion.div>
           </motion.div>
         </div>
@@ -600,7 +541,7 @@ export default function Home() {
       <Section className="relative border-t border-neutral-200/70 bg-[#F5F3F0]" id="certs">
         <div className="absolute inset-0 bg-grid opacity-[0.18] pointer-events-none" aria-hidden />
         <div className="relative mx-auto max-w-6xl px-6 md:px-8 py-20 md:py-28 z-10">
-          <motion.div variants={fadeUp(0)} className="mb-10 flex items-end justify-between gap-4">
+          <motion.div variants={fadeUp(0)} className="mb-10 flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="eyebrow mb-2">Certifications</p>
               <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight">Proof of learning</h2>
@@ -609,9 +550,9 @@ export default function Home() {
               href="https://www.linkedin.com/in/mayankcodes-dev/details/certifications/"
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden md:inline-flex items-center gap-1.5 btn btn-outline btn-sm"
+              className="group inline-flex items-center gap-1.5 text-xs font-medium text-neutral-600 hover:text-[#0a0a0a] transition-colors"
             >
-              View all certificates <ArrowRight className="size-3.5" />
+              View all certificates <ArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
             </a>
           </motion.div>
 
@@ -619,17 +560,6 @@ export default function Home() {
             {certificates.map((cert, i) => (
               <CertificateCard key={cert.id} cert={cert} variants={fadeUp(i * 0.06)} />
             ))}
-          </div>
-
-          <div className="mt-6 text-center md:hidden">
-            <a
-              href="https://www.linkedin.com/in/mayankcodes-dev/details/certifications/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn btn-outline btn-sm"
-            >
-              View all certificates <ArrowRight className="size-3.5" />
-            </a>
           </div>
         </div>
       </Section>
@@ -692,7 +622,7 @@ export default function Home() {
                   href="https://wa.me/message/4BKKNWXBQUQ7G1"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-2.5 px-5 py-3 rounded-xl bg-[#25D366] hover:bg-[#1ebe5a] text-white text-sm font-semibold transition-colors shadow-sm h-[48px]"
+                  className="micro-spring flex items-center gap-2.5 px-5 py-3 rounded-xl bg-[#25D366] hover:bg-[#1ebe5a] text-white text-sm font-semibold shadow-sm hover:shadow-md h-[48px]"
                   id="cta-whatsapp"
                 >
                   <svg viewBox="0 0 24 24" fill="currentColor" className="size-4" aria-hidden>
@@ -711,21 +641,12 @@ export default function Home() {
               transition={{ duration: 0.5, delay: 0.15 }}
               className="flex flex-col gap-3"
             >
-              {/* Header row: LOCATION label + city + Get Directions */}
+              {/* Header row: LOCATION label + city */}
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-[10px] font-mono text-neutral-400 uppercase tracking-widest mb-0.5">Location</p>
                   <p className="text-base font-bold text-[#0a0a0a]">Based in Lucknow, India</p>
                 </div>
-                <a
-                  href="https://www.google.com/maps/dir//Krishna+Nagar,+Lucknow,+Uttar+Pradesh"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-neutral-200/90 bg-[#FAF9F6] text-xs font-semibold text-[#0a0a0a] hover:border-neutral-400 shadow-[0_2px_8px_rgba(10,10,10,0.05)] transition-all"
-                >
-                  <MapPin className="size-3.5 text-neutral-500" />
-                  Get Directions
-                </a>
               </div>
 
               {/* Map card */}
@@ -775,7 +696,7 @@ export default function Home() {
       {/* Music toggle button - above terminal launcher */}
       <button
         data-music-toggle="true"
-        className="flex fixed bottom-[4.25rem] md:bottom-[4.75rem] right-4 md:right-6 z-40 items-center justify-center h-11 w-11 md:h-12 md:w-12 rounded-full bg-[#0a0a0a] text-white shadow-lg hover:bg-neutral-800 hover:scale-105 transition-all duration-200 border border-neutral-700/60"
+        className="micro-spring flex fixed bottom-[4.25rem] md:bottom-[4.75rem] right-4 md:right-6 z-40 items-center justify-center h-11 w-11 md:h-12 md:w-12 rounded-full bg-[#0a0a0a] text-white shadow-lg hover:bg-neutral-800 hover:scale-105 border border-neutral-700/60"
         title={musicPlaying ? "Pause music" : "Play music"}
         aria-label={musicPlaying ? "Pause background music" : "Play background music"}
         onClick={toggleMusic}
@@ -797,7 +718,7 @@ export default function Home() {
 
       {/* Terminal launcher - bottom-right (mobile + desktop) */}
       <button
-        className="flex fixed bottom-4 md:bottom-6 right-4 md:right-6 z-40 items-center justify-center h-11 w-11 md:h-12 md:w-12 rounded-full bg-[#0a0a0a] text-white shadow-lg hover:bg-neutral-800 hover:scale-105 transition-all duration-200 border border-neutral-700/60"
+        className="micro-spring flex fixed bottom-4 md:bottom-6 right-4 md:right-6 z-40 items-center justify-center h-11 w-11 md:h-12 md:w-12 rounded-full bg-[#0a0a0a] text-white shadow-lg hover:bg-neutral-800 hover:scale-105 border border-neutral-700/60"
         title="Open AI Terminal"
         aria-label="Open AI Terminal fullscreen"
         onClick={() => window.dispatchEvent(new CustomEvent("toggle-terminal-fullscreen", { detail: true }))}

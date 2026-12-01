@@ -9,7 +9,7 @@ export default function SkillsSection() {
   const cat = skillCategories[active];
 
   return (
-    <section id="skills" className="relative border-t border-neutral-200/70 bg-[#EFECE7]">
+    <section id="skills" className="relative bg-[#EFECE7]">
       <div className="absolute inset-0 bg-grid opacity-30 pointer-events-none" aria-hidden />
       <div className="relative z-10 mx-auto max-w-6xl px-6 md:px-8 py-20 md:py-28">
 
@@ -32,47 +32,62 @@ export default function SkillsSection() {
 
         {/* ── Category tabs ── */}
         <div className="flex flex-wrap gap-2 mb-10">
-          {skillCategories.map((c, i) => (
-            <button
-              key={c.category}
-              onClick={() => setActive(i)}
-              className={[
-                "px-3.5 py-2 text-[13px] font-medium rounded-lg border transition-all",
-                i === active
-                  ? "bg-[#0a0a0a] text-white border-[#0a0a0a] shadow-sm"
-                  : "bg-[#FAF9F6] text-neutral-500 border-neutral-200/90 hover:border-neutral-400 hover:text-[#0a0a0a] shadow-[0_1px_4px_rgba(10,10,10,0.04)]",
-              ].join(" ")}
-            >
-              <span className="mr-1.5">{c.icon}</span>
-              {c.category}
-            </button>
-          ))}
+          {skillCategories.map((c, i) => {
+            const isActive = i === active;
+            return (
+              <motion.button
+                key={c.category}
+                onClick={() => setActive(i)}
+                whileTap={{ scale: 0.95 }}
+                transition={{ type: "spring", stiffness: 500, damping: 30 }}
+                className={[
+                  "relative px-3.5 py-2 text-[13px] font-medium rounded-lg border transition-colors",
+                  isActive
+                    ? "text-white border-[#0a0a0a]"
+                    : "bg-[#FAF9F6] text-neutral-500 border-neutral-200/90 hover:border-neutral-400 hover:text-[#0a0a0a] shadow-[0_1px_4px_rgba(10,10,10,0.04)]",
+                ].join(" ")}
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId="skills-active-pill"
+                    transition={{ type: "spring", stiffness: 420, damping: 30 }}
+                    className="absolute inset-0 rounded-[7px] bg-[#0a0a0a] shadow-sm"
+                    aria-hidden
+                  />
+                )}
+                <span className="relative z-10 inline-flex items-center">
+                  <span className="mr-1.5">{c.icon}</span>
+                  {c.category}
+                </span>
+              </motion.button>
+            );
+          })}
         </div>
 
         {/* ── Skills grid ── */}
         <AnimatePresence mode="wait">
           <motion.div
             key={cat.category}
-            initial={{ opacity: 0, y: 16 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -12 }}
-            transition={{ duration: 0.25 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
             className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"
           >
             {cat.skills.map((skill, i) => (
               <motion.div
                 key={skill.name}
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.04, duration: 0.3 }}
+                initial={{ opacity: 0, y: 12, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ delay: i * 0.03, type: "spring", stiffness: 420, damping: 28 }}
                 className="skill-card group/card relative flex flex-col items-center gap-3 p-5 rounded-xl border border-neutral-200/90 bg-[#FAF9F6] shadow-[0_2px_12px_-3px_rgba(10,10,10,0.06)] cursor-default overflow-visible"
-                style={{ transition: "border-color 0.25s ease, box-shadow 0.25s ease" }}
-                whileHover={{ y: -4, transition: { duration: 0.2, ease: "easeOut" } }}
-                whileTap={{ scale: 0.97 }}
+                style={{ transition: "border-color 0.22s ease, box-shadow 0.22s ease" }}
+                whileHover={{ y: -4, transition: { type: "spring", stiffness: 460, damping: 24 } }}
+                whileTap={{ scale: 0.965, transition: { duration: 0.08 } }}
                 onMouseEnter={(e) => {
                   const el = e.currentTarget;
                   el.style.borderColor = "#0a0a0a";
-                  el.style.boxShadow = "0 8px 20px -4px rgba(10, 10, 10, 0.08)";
+                  el.style.boxShadow = "0 10px 24px -6px rgba(10, 10, 10, 0.1)";
                 }}
                 onMouseLeave={(e) => {
                   const el = e.currentTarget;
@@ -82,7 +97,7 @@ export default function SkillsSection() {
               >
                 {/* Logo */}
                 <div
-                  className="flex items-center justify-center w-11 h-11 rounded-lg transition-transform duration-200 group-hover/card:scale-110"
+                  className="flex items-center justify-center w-11 h-11 rounded-lg transition-transform duration-200 ease-[cubic-bezier(0.175,0.885,0.32,1.275)] group-hover/card:scale-110 group-hover/card:-rotate-2"
                   style={{ background: `${skill.color}12` }}
                 >
                   <img

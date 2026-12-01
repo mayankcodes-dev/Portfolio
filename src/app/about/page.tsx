@@ -264,10 +264,13 @@ export default function About() {
             </div>
 
             <motion.div variants={fadeUp(0.3)} className="mt-6">
-              <Link href="/#certs" className="btn btn-outline btn-sm">
+              <Link
+                href="/#certs"
+                className="group inline-flex items-center gap-1.5 text-sm font-medium text-neutral-600 hover:text-[#0a0a0a] transition-colors"
+              >
                 <Award className="size-4" />
                 View all {certificates.length} certificates
-                <ArrowRight className="size-4" />
+                <ArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
               </Link>
             </motion.div>
           </div>
@@ -276,19 +279,25 @@ export default function About() {
         {/* ---- SOCIAL LINKS ---- */}
         <AnimatedSection className="border-t border-neutral-100">
           <div className="mx-auto max-w-4xl px-6 md:px-8 py-16 md:py-20">
-            <motion.p variants={fadeUp(0)} className="eyebrow mb-6">
+            <motion.p variants={fadeUp(0)} className="eyebrow mb-4">
               Find Me Online
             </motion.p>
-            <motion.div variants={fadeUp(0.1)} className="flex flex-wrap gap-2">
+            <motion.div variants={fadeUp(0.1)} className="flex flex-wrap items-center gap-x-6 gap-y-2">
               {[
                 { label: "GitHub",   href: PROFILE.links.github   },
                 { label: "LinkedIn", href: PROFILE.links.linkedin },
                 { label: "LeetCode", href: PROFILE.links.leetcode },
                 { label: "Hashnode", href: PROFILE.links.hashnode },
               ].map(({ label, href }) => (
-                <a key={label} href={href} target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-sm">
-                  <ExternalLink className="size-3.5" />
+                <a
+                  key={label}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-600 hover:text-[#0a0a0a] hover:underline underline-offset-4 transition-colors"
+                >
                   {label}
+                  <ExternalLink className="size-3.5 opacity-70" />
                 </a>
               ))}
             </motion.div>

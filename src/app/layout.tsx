@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/shared/theme-provider";
 import PageLoader from "@/components/shared/page-loader";
-import CustomCursor from "@/components/shared/cursor";
 import ScrollProgress from "@/components/shared/scroll-progress";
 import SmoothScroll from "@/components/shared/smooth-scroll";
 import CommandPalette from "@/components/shared/command-palette";
@@ -138,7 +137,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
         <SmoothScroll />
         <PageLoader />
-        <CustomCursor />
         <ScrollProgress />
         <CommandPalette />
         <ThemeProvider defaultTheme="light" enableSystem={false} disableTransitionOnChange>{children}</ThemeProvider>

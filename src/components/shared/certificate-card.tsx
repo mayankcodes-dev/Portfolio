@@ -22,7 +22,9 @@ export default function CertificateCard({
       rel={cert.credentialUrl ? "noopener noreferrer" : undefined}
       variants={variants}
       whileHover={{ y: -3 }}
-      className="card-eng group flex items-start gap-4 p-5 transition-shadow hover:shadow-md"
+      whileTap={{ scale: 0.985 }}
+      transition={{ type: "spring", stiffness: 460, damping: 26 }}
+      className="card-eng group flex items-start gap-4 p-5 transition-shadow hover:shadow-md hover:border-neutral-300"
     >
       <div className="grid size-10 flex-shrink-0 place-items-center rounded-lg bg-white border border-neutral-200 overflow-hidden">
         {cert.issuerLogo ? (

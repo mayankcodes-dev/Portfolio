@@ -2,6 +2,12 @@
 
 import { useState, useEffect, useRef } from "react";
 import { Code2 } from "lucide-react";
+import {
+  buildMicrolinkScreenshotUrl,
+  isDarkBadgeMedia,
+  isStaticLogoProject,
+  isTransparentLogoMedia,
+} from "@/lib/project-media";
 
 /* ── Colour palette per tech ─────────────────────────────────────────────── */
 const TECH_COLOURS: Record<string, string> = {
@@ -30,12 +36,6 @@ const TECH_COLOURS: Record<string, string> = {
 
 function getTechColour(tech: string): string {
   return TECH_COLOURS[tech] ?? "#6b7280";
-}
-
-/* ── Micro-link URL builder (adds cache-bust on retry) ───────────────────── */
-function microlinkUrl(url: string, attempt: number): string {
-  const base = `https://api.microlink.io?url=${encodeURIComponent(url)}&screenshot=true&meta=false&embed=screenshot.url&waitFor=10000`;
-  return attempt > 0 ? `${base}&_cb=${attempt}` : base;
 }
 
 /* ── Gradient placeholder when everything fails ──────────────────────────── */
@@ -77,7 +77,9 @@ function TechPlaceholder({ title, technologies }: { title: string; technologies:
 
 /* ── Main component ───────────────────────────────────────────────────────── */
 interface ProjectCoverProps {
-  /** Static image path (public/images/…) — shown directly, no microlink */
+  /** Project ID used to distinguish bundled logo exceptions */
+  projectId?:   string;
+  /** Static preview/logo path (public/images/…) used directly for logo exceptions or as live fallback */
   image:        string;
   /** Live URL to screenshot via microlink */
   link?:        string;
@@ -87,53 +89,96 @@ interface ProjectCoverProps {
   className?:   string;
 }
 
-type Stage = "skeleton" | "loading" | "loaded" | "placeholder";
-
-const MAX_RETRIES = 3;
+type Stage = "skeleton" | "loading" | "loaded" | "preview-loading" | "preview-loaded" | "placeholder";
 
 export default function ProjectCover({
+  projectId,
   image,
   link,
   title,
   technologies,
   className = "",
 }: ProjectCoverProps) {
-  const [stage,   setStage]   = useState<Stage>(image ? "loading" : link ? "skeleton" : "placeholder");
+  const staticOnly = isStaticLogoProject(projectId);
+  const initialStage: Stage = staticOnly
+    ? image
+      ? "preview-loading"
+      : "placeholder"
+    : link
+    ? "skeleton"
+    : image
+    ? "preview-loading"
+    : "placeholder";
+
+  const [stage,   setStage]   = useState<Stage>(initialStage);
   const [attempt, setAttempt] = useState(0);
   const retryTimer   = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isMounted    = useRef(true);
+  const liveImgRef   = useRef<HTMLImageElement>(null);
   const staticImgRef = useRef<HTMLImageElement>(null);
 
-  /* Handle cached / pre-hydration static images & reset on source changes */
+  const fallbackStage: Stage = image ? "preview-loading" : "placeholder";
+
+  /* Handle cached / pre-hydration images & reset on source changes */
   useEffect(() => {
     setAttempt(0);
-    if (image) {
+    if (retryTimer.current) {
+      clearTimeout(retryTimer.current);
+      retryTimer.current = null;
+    }
+    if (staticOnly) {
+      if (!image) {
+        setStage("placeholder");
+        return;
+      }
       const el = staticImgRef.current;
-      setStage(el && el.complete && el.naturalWidth > 0 ? "loaded" : "loading");
+      setStage(el && el.complete && el.naturalWidth > 0 ? "preview-loaded" : "preview-loading");
     } else if (link) {
       setStage("skeleton");
+    } else if (image) {
+      const el = staticImgRef.current;
+      setStage(el && el.complete && el.naturalWidth > 0 ? "preview-loaded" : "preview-loading");
     } else {
       setStage("placeholder");
     }
-  }, [image, link]);
+  }, [projectId, image, link, staticOnly]);
 
-  /* 
-   * When there is no static image but there IS a link → wait 1.5 s before
-   * firing the first microlink request.  This prevents all N cards from
-   * hammering microlink simultaneously on page load (rate-limit avoidance).
-   * Each card staggers based on its position (handled via CSS animation-delay
-   * on the skeleton shimmer; the actual fetch delay is done via useEffect).
-   */
+  /* Stagger live Microlink requests slightly so /projects grid avoids rate-limit bursts */
   useEffect(() => {
     isMounted.current = true;
-    if (!image && link) {
+    if (!staticOnly && link) {
       const t = setTimeout(() => {
         if (isMounted.current) setStage("loading");
-      }, 800);
-      return () => { clearTimeout(t); isMounted.current = false; };
+      }, 600);
+      return () => {
+        clearTimeout(t);
+        isMounted.current = false;
+      };
     }
-    return () => { isMounted.current = false; };
-  }, [image, link]);
+    return () => {
+      isMounted.current = false;
+    };
+  }, [staticOnly, link]);
+
+  /* Safety timeout if Microlink hangs on an unreachable deployment */
+  useEffect(() => {
+    if (stage !== "loading") return;
+    const t = setTimeout(() => {
+      if (isMounted.current) setStage(fallbackStage);
+    }, 18000);
+    return () => clearTimeout(t);
+  }, [stage, fallbackStage]);
+
+  /* Detect cached live or preview images on stage transition */
+  useEffect(() => {
+    if (stage === "loading") {
+      const el = liveImgRef.current;
+      if (el && el.complete && el.naturalWidth > 0) setStage("loaded");
+    } else if (stage === "preview-loading") {
+      const el = staticImgRef.current;
+      if (el && el.complete && el.naturalWidth > 0) setStage("preview-loaded");
+    }
+  }, [stage]);
 
   /* Cleanup any lingering retry timers */
   useEffect(() => {
@@ -142,34 +187,41 @@ export default function ProjectCover({
     };
   }, []);
 
-  function handleError() {
+  function handleLiveError() {
     if (!isMounted.current) return;
-    if (attempt < MAX_RETRIES - 1) {
+    const maxRetries = image ? 1 : 2;
+    if (attempt < maxRetries) {
       const nextAttempt = attempt + 1;
-      // Exponential back-off: 4s, 10s, 20s
-      const delay = [4000, 10000, 20000][attempt] ?? 20000;
+      const delay = image ? 1800 : [3000, 8000][attempt] ?? 8000;
       retryTimer.current = setTimeout(() => {
         if (isMounted.current) {
           setAttempt(nextAttempt);
           setStage("loading");
         }
       }, delay);
-      setStage("skeleton"); // show shimmer while waiting to retry
+      setStage("skeleton");
     } else {
-      setStage("placeholder");
+      setStage(fallbackStage);
     }
   }
 
-  /* ── Static image (provided directly from projects.ts) ── */
-  if (image) {
-    const isSvg = image.toLowerCase().endsWith(".svg");
+  const isPreviewStage = stage === "preview-loading" || stage === "preview-loaded";
+  const isTransparentLogo = isPreviewStage && isTransparentLogoMedia(projectId, image);
+  const isDarkBadge = isPreviewStage && isDarkBadgeMedia(projectId, image);
+
+  /* ── Static logo or preview fallback stage ── */
+  if (isPreviewStage && image) {
     return (
       <div
-        className={`relative h-44 overflow-hidden border-b border-neutral-100 ${
-          isSvg ? "bg-gradient-to-br from-[#fafafa] to-[#f2efea]" : "bg-neutral-50"
+        className={`relative h-44 overflow-hidden ${
+          isTransparentLogo
+            ? "bg-transparent"
+            : isDarkBadge
+            ? "bg-black border-b border-neutral-800"
+            : "bg-neutral-50 border-b border-neutral-100"
         } ${className}`}
       >
-        {stage !== "loaded" && (
+        {stage !== "preview-loaded" && !isTransparentLogo && (
           <div className="absolute inset-0 bg-neutral-100 overflow-hidden">
             <div className="shimmer absolute inset-0" />
           </div>
@@ -179,39 +231,36 @@ export default function ProjectCover({
           src={image}
           alt={title}
           className={`h-full w-full transition-opacity duration-300 ${
-            isSvg ? "object-contain p-6" : "object-cover object-top"
-          } ${stage === "loaded" ? "opacity-100" : "opacity-0"}`}
-          onLoad={()  => { if (isMounted.current) setStage("loaded"); }}
-          onError={()  => { if (isMounted.current) setStage("placeholder"); }}
+            isTransparentLogo
+              ? "object-contain p-6"
+              : isDarkBadge
+              ? "object-contain p-2.5"
+              : "object-cover object-top"
+          } ${stage === "preview-loaded" || isTransparentLogo ? "opacity-100" : "opacity-0"}`}
+          onLoad={() => { if (isMounted.current) setStage("preview-loaded"); }}
+          onError={() => { if (isMounted.current) setStage("placeholder"); }}
         />
-        {stage === "placeholder" && (
-          <div className="absolute inset-0">
-            <TechPlaceholder title={title} technologies={technologies} />
-          </div>
-        )}
       </div>
     );
   }
 
-  /* ── No static image: microlink screenshot ── */
+  /* ── Live website screenshot stage (with fallback to bundled preview or placeholder) ── */
   return (
     <div className={`relative h-44 overflow-hidden bg-neutral-50 border-b border-neutral-100 ${className}`}>
-      {/* Shimmer skeleton */}
       {(stage === "skeleton" || stage === "loading") && (
         <div className="absolute inset-0 bg-neutral-100 overflow-hidden">
           <div className="shimmer absolute inset-0" />
-          {/* subtle label so the user knows it's loading */}
           <span className="absolute bottom-2 right-2.5 text-[9px] font-mono text-neutral-300 select-none">
             loading preview…
           </span>
         </div>
       )}
 
-      {/* Microlink screenshot (single image kept mounted from loading -> loaded) */}
       {(stage === "loading" || stage === "loaded") && link && (
         <img
+          ref={liveImgRef}
           key={attempt}
-          src={microlinkUrl(link, attempt)}
+          src={buildMicrolinkScreenshotUrl(link, attempt, 10000)}
           alt={title}
           className={`absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-300 ${
             stage === "loaded" ? "opacity-100" : "opacity-0"
@@ -220,11 +269,10 @@ export default function ProjectCover({
           onLoad={() => {
             if (isMounted.current) setStage("loaded");
           }}
-          onError={handleError}
+          onError={handleLiveError}
         />
       )}
 
-      {/* Final fallback: tech-stack gradient card */}
       {stage === "placeholder" && (
         <TechPlaceholder title={title} technologies={technologies} />
       )}

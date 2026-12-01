@@ -42,7 +42,7 @@ const ABOUT_TEXT = `
   Focus    : Next.js · TypeScript · MERN Stack · Serverless & AI
 
   ${EXPERIENCES[0].role} at ${EXPERIENCES[0].company} (${EXPERIENCES[0].period}).
-  Solves DSA across 6 platforms (${STATS_FALLBACK.dsaTotalSolved}+ solved) and ships
+  Solves problems across 6+ platforms (${STATS_FALLBACK.dsaTotalSolved}+ solved) and ships
   production web & AI systems — open to full-time, internships & freelance.`;
 
 const EXPERIENCE_TEXT = EXPERIENCES.map(
@@ -85,18 +85,22 @@ const CONTACT_TEXT = `
   Resume    : ${PROFILE.links.resume}`;
 
 const WELCOME_LINES = [
-  "Mayank's Portfolio AI Assistant  v1.0.0",
-  "─────────────────────────────────────────────────",
-  'Type "help" to see commands, tap a quick chip, or "ask <question>".',
+  "visitor@portfolio:~/assistant (zsh 5.9)",
+  "────────────────────────────────────────────────────────────────",
+  "Type 'help' for built-in commands or 'ask <question>' for AI.",
+  "Shortcuts: Tab autocomplete · ↑/↓ history · Ctrl+L clear · ESC exit",
 ];
 
-const QUICK_CHIPS = [
-  { label: "about",                    cmd: "about" },
-  { label: "experience",               cmd: "experience" },
-  { label: "projects",                 cmd: "projects" },
-  { label: "skills",                   cmd: "skills" },
-  { label: "ClinIQ architecture?",     cmd: "ask Explain ClinIQ's architecture and tech stack" },
-  { label: "What is flight-shield?",   cmd: "ask What does flight-shield do?" },
+const SHELL_COMMANDS = [
+  "help",
+  "about",
+  "skills",
+  "projects",
+  "experience",
+  "contact",
+  "clear",
+  "exit",
+  "ask ",
 ] as const;
 
 /* ─── Helpers ─── */
@@ -385,9 +389,24 @@ export default function CliAssistant({
     }
   }, [typingDone, initialCommand, loading, onInitialCommandConsumed, handleCommand]);
 
-  /* ─── Keyboard handler ─── */
+  /* ─── Keyboard handler (Enter submit, Tab autocomplete, Ctrl+L clear, History) ─── */
   const handleKeyDown = useCallback(
     (e: KeyboardEvent<HTMLInputElement>) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "l") {
+        e.preventDefault();
+        setLines([]);
+        return;
+      }
+      if (e.key === "Tab") {
+        e.preventDefault();
+        const trimmed = input.trimStart().toLowerCase();
+        if (!trimmed) return;
+        const matches = SHELL_COMMANDS.filter((c) => c.startsWith(trimmed));
+        if (matches.length === 1) {
+          setInput(matches[0]);
+        }
+        return;
+      }
       if (e.key === "Enter") {
         e.preventDefault();
         if (!loading) handleCommand(input);
@@ -422,25 +441,25 @@ export default function CliAssistant({
   };
 
   /* ─── Body height ─── */
-  const bodyHeight = isFullScreen ? "calc(100dvh - 104px)" : "600px";
+  const bodyHeight = isFullScreen ? "calc(100dvh - 94px)" : "600px";
 
   return (
     <motion.div
-      initial={isFullScreen ? { opacity: 0 } : { opacity: 0, y: 24 }}
+      initial={isFullScreen ? { opacity: 0 } : { opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+      transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
       className={
         isFullScreen
-          ? "fixed inset-0 z-[100] flex flex-col rounded-none antialiased"
-          : "w-full rounded-xl overflow-hidden antialiased"
+          ? "fixed inset-0 z-[100] flex flex-col rounded-none antialiased bg-[#0a0a0a]"
+          : "w-full rounded-md overflow-hidden antialiased bg-[#0a0a0a]"
       }
       style={{
         fontFamily: "var(--font-mono, 'JetBrains Mono', 'Cascadia Code', 'Consolas', monospace)",
-        border: isFullScreen ? "none" : "1px solid #2a2a2a",
+        border: isFullScreen ? "none" : "1px solid #262626",
         boxShadow: isFullScreen
           ? "none"
-          : "0 0 0 1px #1a1a1a, 0 30px 60px rgba(0,0,0,0.8), 0 0 40px rgba(0, 215, 175, 0.04)",
+          : "0 24px 50px -12px rgba(0, 0, 0, 0.55)",
         WebkitFontSmoothing: "antialiased",
         MozOsxFontSmoothing: "grayscale",
       }}
@@ -448,64 +467,49 @@ export default function CliAssistant({
     >
       {/* ── Title Bar ── */}
       <div
-        className="flex items-center justify-between px-4 py-3 select-none flex-shrink-0 gap-2"
-        style={{ background: "#1e1e1e", borderBottom: "1px solid #333" }}
+        className="flex items-center justify-between px-4 py-2.5 select-none flex-shrink-0 gap-2"
+        style={{ background: "#141414", borderBottom: "1px solid #262626" }}
       >
-        <div className="flex items-center gap-1.5 flex-shrink-0">
+        <div className="flex items-center gap-2 flex-shrink-0">
           {isFullScreen ? (
             <button
               onClick={onExitFullScreen}
-              className="w-3 h-3 rounded-full hover:opacity-70 transition-opacity"
+              className="w-2.5 h-2.5 rounded-full hover:opacity-80 transition-opacity"
               style={{ background: "#ff5f57" }}
-              title="Close full-screen terminal"
+              title="Close full-screen terminal (ESC)"
               aria-label="Close terminal"
             />
           ) : (
-            <span className="w-3 h-3 rounded-full" style={{ background: "#ff5f57" }} />
+            <span className="w-2.5 h-2.5 rounded-full opacity-75" style={{ background: "#ff5f57" }} />
           )}
-          <span className="w-3 h-3 rounded-full" style={{ background: "#ffbd2e" }} />
-          <span className="w-3 h-3 rounded-full" style={{ background: "#28c840" }} />
+          <span className="w-2.5 h-2.5 rounded-full opacity-75" style={{ background: "#ffbd2e" }} />
+          <span className="w-2.5 h-2.5 rounded-full opacity-75" style={{ background: "#28c840" }} />
         </div>
 
         {/* Center title */}
         <div className="flex flex-col items-center min-w-0 truncate">
           <span className="text-[11px] font-mono tracking-wide truncate" style={{ color: "#9e9e9e" }}>
             <span style={{ color: "#1eff00" }}>visitor</span>
-            <span style={{ color: "#ffffff" }}>@portfolio</span>
-            <span style={{ color: "#5fd7ff" }} className="hidden sm:inline"> Home </span>
-            <span style={{ color: "#ffff00" }} className="hidden sm:inline">~/assistant</span>
-            <span style={{ color: "#00d7af" }}> (main)</span>
+            <span style={{ color: "#d4d4d4" }}>@portfolio</span>
+            <span style={{ color: "#5fd7ff" }} className="hidden sm:inline">:~/assistant</span>
+            <span style={{ color: "#737373" }}> (zsh)</span>
           </span>
         </div>
 
         <div className="flex items-center gap-2 flex-shrink-0">
           <span className="text-[11px] font-mono hidden sm:inline" style={{ color: "#6b7280" }}>
-            {isFullScreen ? "ESC or type 'exit'" : "bash — 120×40"}
+            {isFullScreen ? "ESC · exit" : "zsh — 120×40"}
           </span>
-          {isFullScreen && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onExitFullScreen?.();
-              }}
-              className="sm:hidden text-[11px] font-mono px-2 py-0.5 rounded border border-neutral-700 text-neutral-300"
-            >
-              exit
-            </button>
-          )}
         </div>
       </div>
 
       {/* ── Terminal Body ── */}
       <div
         ref={bodyRef}
-        className="overflow-y-auto cursor-text flex-1 px-4 sm:px-7 py-4 sm:py-5"
+        className="overflow-y-auto cursor-text flex-1 px-4 sm:px-6 py-4 sm:py-5"
         style={{
           height: bodyHeight,
-          background: "#0c0c0c",
-          backgroundImage:
-            "repeating-linear-gradient(0deg, transparent, transparent 1px, rgba(0,0,0,0.03) 1px, rgba(0,0,0,0.03) 2px)",
+          background: "#0a0a0a",
         }}
       >
         <div className="space-y-0.5">
@@ -553,36 +557,12 @@ export default function CliAssistant({
         </div>
       </div>
 
-      {/* ── Quick Prompt Chips ── */}
-      {typingDone && (
-        <div
-          className="flex items-center gap-1.5 px-4 sm:px-6 py-2 overflow-x-auto no-scrollbar flex-shrink-0"
-          style={{ background: "#111111", borderTop: "1px solid #222222" }}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <span className="text-[10px] font-mono text-neutral-500 uppercase tracking-wider flex-shrink-0 mr-1">
-            Try:
-          </span>
-          {QUICK_CHIPS.map((chip) => (
-            <button
-              key={chip.label}
-              type="button"
-              disabled={loading}
-              onClick={() => handleCommand(chip.cmd)}
-              className="flex-shrink-0 rounded-md border border-neutral-800 bg-[#1a1a1a] px-2.5 py-1 text-[11px] font-mono text-neutral-300 hover:border-neutral-600 hover:text-white disabled:opacity-50 transition-colors"
-            >
-              {chip.label}
-            </button>
-          ))}
-        </div>
-      )}
-
       {/* ── Input Row ── */}
       <div
         className="flex items-center gap-2 px-4 sm:px-6 py-3 flex-shrink-0"
         style={{
-          background: "#0c0c0c",
-          borderTop: "1px solid #2a2a2a",
+          background: "#0a0a0a",
+          borderTop: "1px solid #222222",
         }}
       >
         <Prompt />

@@ -1,11 +1,83 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 import { X, ExternalLink, Code2 } from "lucide-react";
 import { NpmPackageBadge, NpmInstallCommand } from "@/components/shared/npm-package-bar";
 import type { Project } from "@/data/projects";
+import {
+  buildMicrolinkScreenshotUrl,
+  getInitialMediaStage,
+  isDarkBadgeMedia,
+  isTransparentLogoMedia,
+  type ProjectMediaStage,
+} from "@/lib/project-media";
+
+function ModalMediaPreview({ project }: { project: Project }) {
+  const [stage, setStage] = useState<ProjectMediaStage>(() =>
+    getInitialMediaStage({
+      projectId: project.id,
+      image: project.image,
+      link: project.link,
+    }),
+  );
+
+  const src =
+    stage === "live" && project.link
+      ? buildMicrolinkScreenshotUrl(project.link, 0, 10000)
+      : stage === "preview"
+      ? project.image
+      : "";
+  const isTransparentLogo = isTransparentLogoMedia(project.id, src);
+  const isDarkBadge = isDarkBadgeMedia(project.id, src);
+
+  return (
+    <div
+      className={`relative h-52 md:h-60 w-full flex-shrink-0 overflow-hidden ${
+        isTransparentLogo
+          ? "bg-transparent"
+          : isDarkBadge
+          ? "bg-black"
+          : "bg-neutral-50"
+      }`}
+    >
+      {stage === "live" && src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={src}
+          alt={project.title}
+          className="h-full w-full object-cover object-top"
+          loading="lazy"
+          onError={() => setStage(project.image ? "preview" : "placeholder")}
+        />
+      ) : stage === "preview" && project.image ? (
+        <Image
+          src={project.image}
+          alt={project.title}
+          fill
+          unoptimized={project.image.toLowerCase().endsWith(".svg")}
+          className={
+            isTransparentLogo
+              ? "object-contain p-8"
+              : isDarkBadge
+              ? "object-contain p-4"
+              : "object-cover object-top"
+          }
+          onError={() => setStage("placeholder")}
+        />
+      ) : (
+        <div className="flex h-full w-full items-center justify-center">
+          <Code2 className="size-16 text-neutral-200" />
+        </div>
+      )}
+      {/* Bottom gradient matching modal surface (omitted for badge/vector logos so artwork stays clean) */}
+      {!isTransparentLogo && !isDarkBadge && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#F5F3F0] to-transparent" />
+      )}
+    </div>
+  );
+}
 
 interface ProjectModalProps {
   project: Project | null;
@@ -106,60 +178,14 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
-            initial={{ opacity: 0, y: 48, scale: 0.97 }}
+            initial={{ opacity: 0, y: 36, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 32, scale: 0.97 }}
-            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+            exit={{ opacity: 0, y: 24, scale: 0.96 }}
+            transition={{ type: "spring", stiffness: 380, damping: 28, mass: 0.8 }}
             className="fixed inset-x-4 bottom-0 md:inset-auto md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 z-[101] w-full max-w-2xl bg-[#F5F3F0] rounded-t-2xl md:rounded-2xl border border-neutral-200 shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]"
           >
             {/* Image section */}
-            <div
-              className={`relative h-52 md:h-60 w-full flex-shrink-0 overflow-hidden ${
-                project.image?.toLowerCase().endsWith(".svg")
-                  ? "bg-gradient-to-br from-[#fafafa] to-[#f2efea]"
-                  : "bg-neutral-50"
-              }`}
-            >
-              {project.image ? (
-                <Image
-                  src={project.image}
-                  alt={project.title}
-                  fill
-                  unoptimized={project.image.toLowerCase().endsWith(".svg")}
-                  className={
-                    project.image.toLowerCase().endsWith(".svg")
-                      ? "object-contain p-8"
-                      : "object-cover object-top"
-                  }
-                  onError={(e) => {
-                    const img = e.currentTarget;
-                    if (project.link && !img.dataset.fallback) {
-                      img.dataset.fallback = "1";
-                      img.src = `https://api.microlink.io?url=${encodeURIComponent(project.link)}&screenshot=true&meta=false&embed=screenshot.url&waitFor=8000`;
-                    } else {
-                      img.style.display = "none";
-                    }
-                  }}
-                />
-              ) : project.link ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={`https://api.microlink.io?url=${encodeURIComponent(project.link)}&screenshot=true&meta=false&embed=screenshot.url&waitFor=8000`}
-                  alt={project.title}
-                  className="h-full w-full object-cover object-top"
-                  loading="lazy"
-                  onError={(e) => {
-                    e.currentTarget.style.display = "none";
-                  }}
-                />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center">
-                  <Code2 className="size-16 text-neutral-200" />
-                </div>
-              )}
-              {/* Bottom gradient matching modal surface */}
-              <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#F5F3F0] to-transparent" />
-            </div>
+            <ModalMediaPreview key={project.id} project={project} />
 
             {/* Content — scrollable */}
             <div className="overflow-y-auto flex-1 p-6 md:p-8">

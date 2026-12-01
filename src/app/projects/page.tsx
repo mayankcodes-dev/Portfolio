@@ -140,11 +140,11 @@ export default function ProjectsPage() {
                   <motion.article
                     key={project.id}
                     layout
-                    initial={{ opacity: 0, y: 20 }}
+                    initial={{ opacity: 0, y: 16 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.97 }}
-                    transition={{ duration: 0.3, delay: idx * 0.04 }}
-                    className="card-eng group relative flex flex-col overflow-hidden cursor-pointer"
+                    transition={{ type: "spring", stiffness: 420, damping: 30, delay: idx * 0.03 }}
+                    className="card-eng card-interactive group relative flex flex-col overflow-hidden cursor-pointer"
                     onClick={() => setSelectedProject(project)}
                     role="button"
                     tabIndex={0}
@@ -176,6 +176,7 @@ export default function ProjectsPage() {
 
                     {/* Cover */}
                     <ProjectCover
+                      projectId={project.id}
                       image={project.image}
                       link={project.link}
                       title={project.title}
@@ -217,32 +218,37 @@ export default function ProjectsPage() {
                         </div>
                       )}
 
-                      {/* Links */}
-                      <div className="mt-auto flex items-center gap-2 pt-2">
-                        {project.github && (
-                          <a
-                            href={project.github}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="btn btn-outline btn-sm text-[12px]"
-                            aria-label={`View ${project.title} on GitHub`}
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <GithubIcon className="size-3.5" /> Code
-                          </a>
-                        )}
-                        {project.link && (
-                          <a
-                            href={project.link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="btn btn-primary btn-sm text-[12px]"
-                            aria-label={`View live demo of ${project.title}`}
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <ExternalLink className="size-3.5" /> {project.packageName ? "npm" : "Live"}
-                          </a>
-                        )}
+                      {/* Links — quiet inline links on cards; full CTA buttons live inside modal */}
+                      <div className="mt-auto flex items-center justify-between gap-3 pt-3 border-t border-neutral-100/90">
+                        <div className="flex items-center gap-4">
+                          {project.github && (
+                            <a
+                              href={project.github}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 text-xs font-mono text-neutral-500 hover:text-[#0a0a0a] transition-colors"
+                              aria-label={`View ${project.title} on GitHub`}
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <GithubIcon className="size-3.5" /> Code
+                            </a>
+                          )}
+                          {project.link && (
+                            <a
+                              href={project.link}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-[#0a0a0a] hover:underline underline-offset-4 transition-colors"
+                              aria-label={`View live demo of ${project.title}`}
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <ExternalLink className="size-3.5" /> {project.packageName ? "npm" : "Live"}
+                            </a>
+                          )}
+                        </div>
+                        <span className="text-[11px] font-mono text-neutral-400 group-hover:text-[#0a0a0a] group-hover:translate-x-0.5 transition-all">
+                          Details →
+                        </span>
                       </div>
                     </div>
                   </motion.article>
@@ -283,7 +289,7 @@ export default function ProjectsPage() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: 0.15 }}
-              className="mt-7 flex justify-center gap-3"
+              className="mt-7 flex flex-col sm:flex-row items-center justify-center gap-4"
             >
               <Link href="/#contact" className="btn btn-primary">
                 Let&apos;s Talk →
@@ -292,9 +298,9 @@ export default function ProjectsPage() {
                 href="https://github.com/mayankcodes-dev"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn btn-outline"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-500 hover:text-[#0a0a0a] hover:underline underline-offset-4 transition-colors"
               >
-                <GithubIcon className="size-4" /> GitHub
+                <GithubIcon className="size-4" /> Explore more on GitHub
               </a>
             </motion.div>
           </div>

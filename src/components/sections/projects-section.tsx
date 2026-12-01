@@ -5,6 +5,13 @@ import { motion } from "framer-motion";
 import { ExternalLink, Code2 } from "lucide-react";
 import { projects } from "@/data/projects";
 import { NpmPackageBadge, NpmInstallCommand } from "@/components/shared/npm-package-bar";
+import {
+  buildMicrolinkScreenshotUrl,
+  getInitialMediaStage,
+  isDarkBadgeMedia,
+  isTransparentLogoMedia,
+  type ProjectMediaStage,
+} from "@/lib/project-media";
 
 /* ── Pinned projects in explicit order ──────────────────────────────────── */
 const PINNED_ORDER = [
@@ -56,19 +63,24 @@ const GhIcon = () => (
   </svg>
 );
 
-/* ── Project image with microlink fallback ────────────────────────────────── */
+/* ── Project image: live website screenshot first, preview fallback on failure ── */
 function ProjectImage({
-  image, link, title, technologies,
+  projectId, image, link, title, technologies,
 }: {
-  image: string; link?: string; title: string; technologies: string[];
+  projectId: string; image: string; link?: string; title: string; technologies: string[];
 }) {
-  const [loaded,       setLoaded]       = useState(false);
-  const [useFallback,  setUseFallback]  = useState(!image && !link);
+  const [stage, setStage] = useState<ProjectMediaStage>(() =>
+    getInitialMediaStage({ projectId, image, link }),
+  );
+  const [loaded, setLoaded] = useState(false);
   const imgRef = useRef<HTMLImageElement>(null);
 
-  const mlUrl = link
-    ? `https://api.microlink.io?url=${encodeURIComponent(link)}&screenshot=true&meta=false&embed=screenshot.url&waitFor=10000`
-    : null;
+  useEffect(() => {
+    setStage(getInitialMediaStage({ projectId, image, link }));
+    setLoaded(false);
+  }, [projectId, image, link]);
+
+  const mlUrl = link ? buildMicrolinkScreenshotUrl(link, 0, 10000) : "";
 
   const topTechs = technologies.slice(0, 3);
 
@@ -79,8 +91,10 @@ function ProjectImage({
       ? `linear-gradient(135deg, ${colours[0]}22 0%, ${colours[1]}22 55%, ${colours[2] ?? colours[0]}22 100%)`
       : "linear-gradient(135deg, #f4f4f5 0%, #e4e4e7 100%)";
 
-  const src = image || mlUrl || "";
-  const isSvg = src.toLowerCase().endsWith(".svg");
+  const src =
+    stage === "live" ? mlUrl : stage === "preview" ? image : "";
+  const isTransparentLogo = isTransparentLogoMedia(projectId, src);
+  const isDarkBadge = isDarkBadgeMedia(projectId, src);
 
   /* Handle cached / pre-hydration completed images whose onLoad already fired */
   useEffect(() => {
@@ -88,38 +102,67 @@ function ProjectImage({
     if (el && el.complete && el.naturalWidth > 0) {
       setLoaded(true);
     }
-  }, [src]);
+  }, [src, stage]);
+
+  /* Safety timeout when Microlink hangs on an unreachable site */
+  useEffect(() => {
+    if (stage !== "live" || loaded) return;
+    const t = setTimeout(() => {
+      setLoaded(false);
+      setStage(image ? "preview" : "placeholder");
+    }, 18000);
+    return () => clearTimeout(t);
+  }, [stage, loaded, image]);
+
+  function handleImgError() {
+    if (stage === "live") {
+      setLoaded(false);
+      setStage(image ? "preview" : "placeholder");
+    } else if (stage === "preview") {
+      setLoaded(false);
+      setStage("placeholder");
+    }
+  }
 
   return (
     <div
-      className={`relative w-full h-full overflow-hidden rounded-xl border border-neutral-200/90 shadow-[0_10px_28px_-8px_rgba(10,10,10,0.12)] ${
-        isSvg ? "bg-gradient-to-br from-[#FAF9F6] to-[#f2efea]" : "bg-[#FAF9F6]"
+      className={`relative w-full h-full overflow-hidden rounded-xl ${
+        isTransparentLogo
+          ? "bg-transparent"
+          : isDarkBadge
+          ? "bg-black border border-neutral-800 shadow-[0_10px_28px_-8px_rgba(10,10,10,0.2)]"
+          : "bg-[#FAF9F6] border border-neutral-200/90 shadow-[0_10px_28px_-8px_rgba(10,10,10,0.12)]"
       }`}
     >
-      {/* Shimmer while loading */}
-      {!loaded && !useFallback && (
+      {/* Shimmer while loading (omitted on transparent vector logos) */}
+      {!loaded && stage !== "placeholder" && !isTransparentLogo && (
         <div className="absolute inset-0 bg-neutral-100 overflow-hidden">
           <div className="shimmer absolute inset-0" />
         </div>
       )}
 
-      {/* Image — static or microlink */}
-      {!useFallback && src && (
+      {/* Image — live screenshot or bundled preview/logo fallback */}
+      {stage !== "placeholder" && src && (
         <img
+          key={`${stage}-${src}`}
           ref={imgRef}
           src={src}
           alt={title}
-          className={`absolute inset-0 w-full h-full transition-opacity duration-500 ${
-            isSvg ? "object-contain p-7" : "object-cover object-top"
-          } ${loaded ? "opacity-100" : "opacity-0"}`}
-          loading={image ? undefined : "lazy"}
+          className={`absolute inset-0 w-full h-full transition-opacity duration-300 ${
+            isTransparentLogo
+              ? "object-contain p-6"
+              : isDarkBadge
+              ? "object-contain p-2.5"
+              : "object-cover object-top"
+          } ${loaded || isTransparentLogo ? "opacity-100" : "opacity-0"}`}
+          loading={stage === "preview" ? undefined : "lazy"}
           onLoad={() => setLoaded(true)}
-          onError={() => setUseFallback(true)}
+          onError={handleImgError}
         />
       )}
 
       {/* Tech-stack gradient fallback */}
-      {useFallback && (
+      {stage === "placeholder" && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3" style={{ background: gradient }}>
           <Code2 className="size-10 text-neutral-300" />
           <div className="flex flex-wrap justify-center gap-1.5 max-w-[200px]">
@@ -197,6 +240,7 @@ export default function ProjectsSection() {
               {/* ── Image panel ── */}
               <div className="w-full md:w-[45%] flex-shrink-0 aspect-[16/9] md:aspect-[16/10]">
                 <ProjectImage
+                  projectId={project.id}
                   image={project.image}
                   link={project.link}
                   title={project.title}
@@ -236,14 +280,14 @@ export default function ProjectsSection() {
                   ))}
                 </div>
 
-                {/* Buttons */}
-                <div className="flex flex-wrap items-center gap-3 pt-1">
+                {/* Actions (1 primary CTA + secondary link to avoid button clutter) */}
+                <div className="flex flex-wrap items-center gap-4 pt-1">
                   {project.link && (
                     <a
                       href={project.link}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="btn btn-outline btn-sm gap-1.5"
+                      className="btn btn-primary btn-sm gap-1.5"
                     >
                       <ExternalLink className="size-3.5" />
                       {project.packageName ? "npm" : "Live"}
@@ -254,7 +298,11 @@ export default function ProjectsSection() {
                       href={project.github}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="btn btn-primary btn-sm gap-1.5"
+                      className={
+                        project.link
+                          ? "inline-flex items-center gap-1.5 text-xs font-mono text-neutral-600 hover:text-[#0a0a0a] hover:underline underline-offset-4 transition-colors"
+                          : "btn btn-primary btn-sm gap-1.5"
+                      }
                     >
                       <GhIcon />
                       Github
