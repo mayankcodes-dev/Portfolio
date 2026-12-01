@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { PROFILE, STATS_FALLBACK } from "@/data/profile";
 import { fetchWithRetry } from "@/lib/fetch-with-retry";
+import { fetchAllTimeGitHubContributions } from "@/lib/github-stats";
 
 export const dynamic = "force-dynamic";
 
@@ -232,112 +233,9 @@ async function fetchLeetCodeDirect(): Promise<DsaStats | null> {
   }
 }
 
-/* ── GitHub live contributions (GraphQL → GitHub HTML → jogruber) ── */
+/* ── GitHub live all-time contributions (GraphQL → GitHub HTML → jogruber) ── */
 async function fetchGitHubContributions(): Promise<{ total: number; source: string } | null> {
-  const token = process.env.GITHUB_TOKEN?.trim();
-
-  if (token) {
-    try {
-      const now = new Date();
-      const from = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
-      const res = await fetchWithRetry(
-        "https://api.github.com/graphql",
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            query: `query {
-              user(login: "${USERNAME}") {
-                contributionsCollection(
-                  from: "${from.toISOString()}"
-                  to: "${now.toISOString()}"
-                ) {
-                  contributionCalendar { totalContributions }
-                }
-              }
-            }`,
-          }),
-          next: { revalidate: UPSTREAM_REVALIDATE },
-        },
-        { retries: 1, timeoutMs: 7000 }
-      );
-
-      if (res.ok) {
-        const json = await res.json();
-        const total: number | null =
-          json?.data?.user?.contributionsCollection?.contributionCalendar?.totalContributions ??
-          null;
-        if (typeof total === "number" && total > 0) {
-          return { total, source: "github-graphql" };
-        }
-      }
-    } catch {
-      // Fall through to GitHub public contributions endpoint
-    }
-  }
-
-  // Tier 2: GitHub's own contributions fragment
-  try {
-    const res = await fetchWithRetry(
-      `https://github.com/users/${USERNAME}/contributions`,
-      {
-        headers: {
-          "User-Agent":
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
-            "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-          Accept: "text/html,application/xhtml+xml",
-          "Accept-Language": "en-US,en;q=0.9",
-        },
-        next: { revalidate: UPSTREAM_REVALIDATE },
-      },
-      { retries: 2, timeoutMs: 7000 }
-    );
-    if (res.ok) {
-      const html = await res.text();
-      const match = html.match(/([\d,]+)\s+contributions?\s+in\s+the\s+last\s+year/i);
-      const total = parseNum(match?.[1]);
-      if (total && total > 0) {
-        return { total, source: "github-html" };
-      }
-    }
-  } catch {
-    // Fall through to jogruber mirror
-  }
-
-  // Tier 3: jogruber rolling 365-day sum
-  try {
-    const res = await fetchWithRetry(
-      `https://github-contributions-api.jogruber.de/v4/${USERNAME}?y=last`,
-      { next: { revalidate: UPSTREAM_REVALIDATE } },
-      { retries: 2, timeoutMs: 7000 }
-    );
-    if (!res.ok) return null;
-    const data = await res.json();
-
-    const contribs: { date: string; count: number }[] = data?.contributions ?? [];
-    if (contribs.length > 0) {
-      const now = new Date();
-      const oneYearAgo = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
-      const startStr = oneYearAgo.toISOString().split("T")[0];
-      const endStr = now.toISOString().split("T")[0];
-      const yearSum = contribs
-        .filter((a) => a.date >= startStr && a.date <= endStr)
-        .reduce((s, a) => s + (typeof a.count === "number" ? a.count : 0), 0);
-      if (yearSum > 0) return { total: yearSum, source: "jogruber" };
-    }
-
-    const t = data?.total;
-    if (typeof t === "number" && t > 0) return { total: t, source: "jogruber" };
-    if (typeof t === "object" && t !== null && typeof t.lastYear === "number" && t.lastYear > 0) {
-      return { total: t.lastYear, source: "jogruber" };
-    }
-    return null;
-  } catch {
-    return null;
-  }
+  return fetchAllTimeGitHubContributions(USERNAME);
 }
 
 async function resolveDsaStats(): Promise<{ dsa: DsaStats; source: string }> {

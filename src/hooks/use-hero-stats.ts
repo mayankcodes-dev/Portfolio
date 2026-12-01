@@ -15,7 +15,7 @@ interface HeroStats {
 
 const FALLBACK_PROBLEMS = STATS_FALLBACK.dsaTotalSolved;
 const FALLBACK_CONTRIBUTIONS = STATS_FALLBACK.githubTotalContributions;
-const LKG_STORAGE_KEY = "hero_stats_lkg_v1";
+const LKG_STORAGE_KEY = "hero_stats_lkg_v2";
 const LKG_TTL_MS = 12 * 60 * 60 * 1000;
 
 interface CachedHeroStats {
