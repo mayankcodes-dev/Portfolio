@@ -18,11 +18,11 @@ import {
 const PINNED_ORDER = [
   "yoyo",
   "cliniq",
-  "rakshak",
   "flight-shield",
   "spotsync",
   "note-keeper",
   "mayank-developer",
+  "rakshak",
   "reducate-university",
 ];
 const pinnedProjects = projects

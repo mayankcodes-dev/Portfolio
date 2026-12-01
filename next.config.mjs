@@ -7,6 +7,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const nextConfig = {
   /* React Compiler disabled — causes 404 on client components with GSAP */
   // reactCompiler: true,
+  /* Hide the bottom-left Next.js / Vercel dev indicator pill */
+  devIndicators: false,
+
   /* Turbopack: explicitly set workspace root to silence multi-lockfile warning */
   turbopack: {
     root: __dirname,

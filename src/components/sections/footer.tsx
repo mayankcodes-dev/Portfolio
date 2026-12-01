@@ -8,15 +8,15 @@ export const Footer = forwardRef<HTMLElement, {}>(function Footer(_, ref) {
 
       {/* ── Giant brand name ── */}
       <div
-        className="overflow-x-clip select-none w-full text-center px-4 md:px-6"
+        className="overflow-x-clip select-none w-full flex justify-center px-4 md:px-6"
         style={{
           paddingTop: "clamp(3.5rem, 15vw, 18rem)",
           paddingBottom: "clamp(1.5rem, 3.5vw, 3.5rem)",
         }}
       >
         <h2
-          className="footer-brand-name font-black uppercase text-white leading-[0.92] w-full text-center select-none cursor-default"
-          style={{ fontSize: "clamp(4.75rem, 21.37vw, 26.6rem)" }}
+          className="footer-brand-name inline-block whitespace-nowrap font-black uppercase text-white leading-[0.92] text-center select-none cursor-default"
+          style={{ fontSize: "clamp(4.5rem, 20.4vw, 25.4rem)" }}
           aria-hidden
         >
           MAYANK

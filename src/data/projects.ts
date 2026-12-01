@@ -119,7 +119,7 @@ export const projects: Project[] = [
       "Production-grade full-stack hotel booking platform with AI concierge, real-time availability, dynamic pricing, Stripe payments, and a serverless AWS Lambda backend.",
     longDescription:
       "Full-stack hotel booking platform with 10,000+ hotels across 200+ Indian cities. Includes Stripe payments, double-booking prevention, and Maya — a Gemini AI concierge for natural-language hotel search. Serverless backend on AWS Lambda with Google OAuth, PWA frontend, and <2s LCP on 4G.",
-    image: "",
+    image: "/images/yoyo.png",
     technologies: [
       "React", "Node.js", "Express", "MongoDB",
       "AWS Lambda", "Stripe", "Cloudinary", "Google Gemini AI",

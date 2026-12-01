@@ -631,20 +631,27 @@ button, [role="button"] {
    ════════════════════════════════════════════════════════════ */
 .footer-brand-name {
   font-stretch: 110%;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.06em;
   -webkit-text-stroke: 1px rgba(255, 255, 255, 0.04);
-  opacity: 0.9;
-  transform: scale(1);
-  transform-origin: center center;
-  will-change: transform, opacity;
+  opacity: 0.92;
+  will-change: letter-spacing, opacity;
   transition:
-    opacity 1.3s cubic-bezier(0.4, 0, 0.2, 1),
-    transform 1.3s cubic-bezier(0.4, 0, 0.2, 1);
+    opacity 1.2s cubic-bezier(0.4, 0, 0.2, 1),
+    letter-spacing 1.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .footer-brand-name:hover {
   opacity: 1;
-  transform: scale(1.015);
+  letter-spacing: -0.02em;
+}
+
+/* Hide Vercel Toolbar / Live Feedback overlay when injected on deployments */
+vercel-live-feedback,
+[data-vercel-toolbar],
+#vercel-toolbar {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
 }
 
 /* ════════════════════════════════════════════════════════════
