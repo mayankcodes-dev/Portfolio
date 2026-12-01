@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useEffect, useState } from "react";
 import { motion, useInView, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 import gsap from "gsap";
-import { ArrowRight, Mail, ExternalLink, Copy, Check, Terminal, VolumeOff } from "lucide-react";
+import { ArrowRight, Mail, ExternalLink, Copy, Check, Terminal } from "lucide-react";
 import { useHeroStats } from "@/hooks/use-hero-stats";
 import Navbar from "@/components/navbar";
 import { Footer } from "@/components/sections/footer";
@@ -65,8 +65,9 @@ const SOCIALS = [
   },
 ];
 
-/* ─── Music equalizer bar stagger offsets (all bars animate immediately from frame 0) ─── */
+/* ─── Music equalizer bar stagger offsets & calm paused heights ─── */
 const MUSIC_BAR_DELAYS = ["0s", "-0.18s", "-0.36s", "-0.54s"] as const;
+const MUSIC_BAR_PAUSED_HEIGHTS = ["28%", "44%", "34%", "24%"] as const;
 
 /* ─── Fade-up variant helper ─── */
 const fadeUp = (delay = 0) => ({
@@ -206,7 +207,7 @@ export default function Home() {
     return () => window.removeEventListener("toggle-terminal-fullscreen", handler);
   }, []);
 
-  // Preload audio on mount; pre-unlock silently during boot or start on first interaction after blocked reload
+  // Preload audio and attempt immediate playback on open; retry on first interaction or loader finish if policy-blocked
   useEffect(() => {
     const audio = new Audio("/music.mp3");
     audio.loop = true;
@@ -215,32 +216,17 @@ export default function Home() {
     audio.load();
     audioRef.current = audio;
 
-    let mutedUnlockActive = false;
-
     const detachUnlock = () => {
       window.removeEventListener("pointerdown", onGestureUnlock, { capture: true });
+      window.removeEventListener("pointerup", onGestureUnlock, { capture: true });
+      window.removeEventListener("click", onGestureUnlock, { capture: true });
       window.removeEventListener("touchstart", onGestureUnlock, { capture: true });
       window.removeEventListener("keydown", onGestureUnlock, { capture: true });
     };
     detachAudioUnlockRef.current = detachUnlock;
 
-    const onGestureUnlock = (e: Event) => {
-      if (manualPausedRef.current || musicPlayingRef.current || !audioRef.current) return;
-      const target = e.target as Element | null;
-      if (target?.closest?.('[data-music-toggle="true"]')) return;
-
-      if (!loaderDoneRef.current) {
-        if (mutedUnlockActive) return;
-        mutedUnlockActive = true;
-        // Keep a live muted stream during boot so unmuting at loaderFinished needs no re-.play()
-        audio.muted = true;
-        audio.play().catch(() => {
-          mutedUnlockActive = false;
-          audio.muted = false;
-        });
-        return;
-      }
-
+    const startPlayback = () => {
+      if (manualPausedRef.current || !audioRef.current) return;
       audio.muted = false;
       audio
         .play()
@@ -250,6 +236,13 @@ export default function Home() {
           detachUnlock();
         })
         .catch(() => {});
+    };
+
+    const onGestureUnlock = (e: Event) => {
+      if (manualPausedRef.current || musicPlayingRef.current || !audioRef.current) return;
+      const target = e.target as Element | null;
+      if (target?.closest?.('[data-music-toggle="true"]')) return;
+      startPlayback();
     };
 
     const syncPlayingState = () => {
@@ -264,8 +257,13 @@ export default function Home() {
     audio.addEventListener("volumechange", syncPlayingState);
 
     window.addEventListener("pointerdown", onGestureUnlock, { passive: true, capture: true });
+    window.addEventListener("pointerup", onGestureUnlock, { passive: true, capture: true });
+    window.addEventListener("click", onGestureUnlock, { passive: true, capture: true });
     window.addEventListener("touchstart", onGestureUnlock, { passive: true, capture: true });
     window.addEventListener("keydown", onGestureUnlock, { passive: true, capture: true });
+
+    // Try auto-playing immediately as soon as the portfolio opens
+    startPlayback();
 
     return () => {
       detachUnlock();
@@ -281,14 +279,14 @@ export default function Home() {
     };
   }, []);
 
-  // Auto-start music when boot loader finishes (or immediately on reload)
+  // Retry auto-start once boot loader finishes if not yet playing
   useEffect(() => {
     loaderDoneRef.current = loaderDone;
-    if (!loaderDone || manualPausedRef.current) return;
+    if (!loaderDone || manualPausedRef.current || musicPlayingRef.current) return;
     const audio = audioRef.current;
     if (!audio) return;
 
-    if (!audio.paused) {
+    if (!audio.paused && audio.muted) {
       audio.currentTime = 0;
       audio.muted = false;
       musicPlayingRef.current = true;
@@ -297,19 +295,20 @@ export default function Home() {
       return;
     }
 
-    audio.muted = false;
-    audio
-      .play()
-      .then(() => {
-        musicPlayingRef.current = true;
-        setMusicPlaying(true);
-        detachAudioUnlockRef.current?.();
-      })
-      .catch(() => {
-        // Browser autoplay policy blocks unmuted playback on un-interacted reloads until first gesture
-        musicPlayingRef.current = false;
-        setMusicPlaying(false);
-      });
+    if (audio.paused) {
+      audio.muted = false;
+      audio
+        .play()
+        .then(() => {
+          musicPlayingRef.current = true;
+          setMusicPlaying(true);
+          detachAudioUnlockRef.current?.();
+        })
+        .catch(() => {
+          musicPlayingRef.current = false;
+          setMusicPlaying(false);
+        });
+    }
   }, [loaderDone]);
 
   const toggleMusic = () => {
@@ -864,19 +863,21 @@ export default function Home() {
         aria-label={musicPlaying ? "Pause background music" : "Play background music"}
         onClick={toggleMusic}
       >
-        {musicPlaying ? (
-          <span className="flex items-end gap-[2.5px] h-4" aria-hidden>
-            {MUSIC_BAR_DELAYS.map((delay, idx) => (
-              <span
-                key={idx}
-                className="music-wave-bar w-[3px] h-full bg-white rounded-sm origin-bottom"
-                style={{ animationDelay: delay }}
-              />
-            ))}
-          </span>
-        ) : (
-          <VolumeOff className="size-5" aria-hidden />
-        )}
+        <span className="flex items-end gap-[2.5px] h-4" aria-hidden>
+          {MUSIC_BAR_PAUSED_HEIGHTS.map((pausedHeight, idx) => (
+            <span
+              key={idx}
+              className={`w-[3px] rounded-sm origin-bottom transition-all duration-300 ${
+                musicPlaying ? "h-full bg-white music-wave-bar" : "bg-white/55"
+              }`}
+              style={
+                musicPlaying
+                  ? { animationDelay: MUSIC_BAR_DELAYS[idx] }
+                  : { height: pausedHeight }
+              }
+            />
+          ))}
+        </span>
       </button>
 
       {/* Terminal launcher - bottom-right (mobile + desktop) */}

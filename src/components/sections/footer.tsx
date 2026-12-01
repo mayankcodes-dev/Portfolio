@@ -16,7 +16,7 @@ export const Footer = forwardRef<HTMLElement, {}>(function Footer(_, ref) {
       >
         <h2
           className="footer-brand-name inline-block whitespace-nowrap font-black uppercase text-white leading-[0.92] text-center select-none cursor-default"
-          style={{ fontSize: "clamp(4.5rem, 20.4vw, 25.4rem)" }}
+          style={{ fontSize: "clamp(4.4rem, 19.8vw, 24.5rem)" }}
           aria-hidden
         >
           MAYANK

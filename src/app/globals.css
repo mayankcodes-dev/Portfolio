@@ -631,18 +631,20 @@ button, [role="button"] {
    ════════════════════════════════════════════════════════════ */
 .footer-brand-name {
   font-stretch: 110%;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.055em;
   -webkit-text-stroke: 1px rgba(255, 255, 255, 0.04);
-  opacity: 0.92;
-  will-change: letter-spacing, opacity;
+  opacity: 0.9;
+  transform: scale(1);
+  transform-origin: center center;
+  will-change: transform, opacity;
   transition:
-    opacity 1.2s cubic-bezier(0.4, 0, 0.2, 1),
-    letter-spacing 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+    opacity 1.15s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 1.15s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .footer-brand-name:hover {
   opacity: 1;
-  letter-spacing: -0.02em;
+  transform: scale(1.06);
 }
 
 /* Hide Vercel Toolbar / Live Feedback overlay when injected on deployments */
