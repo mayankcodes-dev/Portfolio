@@ -644,7 +644,7 @@ button, [role="button"] {
 
 .footer-brand-name:hover {
   opacity: 1;
-  transform: scale(1.06);
+  transform: scaleX(0.94) scaleY(0.96);
 }
 
 /* Hide Vercel Toolbar / Live Feedback overlay when injected on deployments */
