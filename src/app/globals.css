@@ -234,13 +234,13 @@
 }
 
 /* ════════════════════════════════════════════════════════════
-   SCROLLBAR — Black to match dark footer background
+   SCROLLBAR — Default light on portfolio (dark switched on footer)
    ════════════════════════════════════════════════════════════ */
-::-webkit-scrollbar         { width: 6px; height: 6px; }
-::-webkit-scrollbar-track   { background: #000000; }
-::-webkit-scrollbar-thumb   { background: #2a2a2a; border-radius: 99px; }
-::-webkit-scrollbar-thumb:hover { background: #404040; }
-*                           { scrollbar-color: #2a2a2a #000000; scrollbar-width: thin; }
+::-webkit-scrollbar         { width: 8px; height: 8px; }
+::-webkit-scrollbar-track   { background: #ffffff; }
+::-webkit-scrollbar-thumb   { background: #d4d4d4; border-radius: 999px; border: 2px solid #ffffff; }
+::-webkit-scrollbar-thumb:hover { background: #a3a3a3; }
+html                        { scrollbar-color: #d4d4d4 #ffffff; scrollbar-width: thin; }
 
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -568,9 +568,11 @@ button, [role="button"] {
 /* ════════════════════════════════════════════════════════════
    MOBILE TYPOGRAPHY SCALING
    ════════════════════════════════════════════════════════════ */
-@media (max-width: 640px) {
-  h1 { font-size: clamp(2rem, 10vw, 3rem); line-height: 1.1; }
-  h2 { font-size: clamp(1.5rem, 7vw, 2rem); }
+@layer base {
+  @media (max-width: 640px) {
+    h1 { font-size: clamp(2rem, 10vw, 3rem); line-height: 1.1; }
+    h2 { font-size: clamp(1.5rem, 7vw, 2rem); }
+  }
 }
 
 /* ════════════════════════════════════════════════════════════

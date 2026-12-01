@@ -506,6 +506,8 @@ export default function CliAssistant({
         style={{
           height: bodyHeight,
           background: "#0c0c0c",
+          scrollbarColor: "#2a2a2a #0c0c0c",
+          scrollbarWidth: "thin",
         }}
       >
         <div className="space-y-1.5">

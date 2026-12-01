@@ -155,7 +155,7 @@ function ProjectImage({
               ? "object-contain p-2.5"
               : "object-cover object-top"
           } ${loaded || isTransparentLogo ? "opacity-100" : "opacity-0"}`}
-          loading={stage === "preview" ? undefined : "lazy"}
+          loading="eager"
           onLoad={() => setLoaded(true)}
           onError={handleImgError}
         />

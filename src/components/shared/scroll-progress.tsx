@@ -30,7 +30,7 @@ export default function ScrollProgress() {
         if (supportsScrollTimeline) {
           return prev ? ratio >= 0.848 : ratio >= 0.85;
         }
-        const footer = document.querySelector("footer");
+        const footer = document.getElementById("site-footer");
         if (!footer) return false;
         const rect = footer.getBoundingClientRect();
         return rect.top < window.innerHeight;

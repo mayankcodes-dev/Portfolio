@@ -4,7 +4,7 @@ import { forwardRef } from "react";
 
 export const Footer = forwardRef<HTMLElement, {}>(function Footer(_, ref) {
   return (
-    <footer ref={ref} className="w-full overflow-x-clip bg-black">
+    <footer id="site-footer" ref={ref} className="w-full overflow-x-clip bg-black">
 
       {/* ── Giant brand name ── */}
       <div

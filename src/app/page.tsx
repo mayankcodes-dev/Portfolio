@@ -144,7 +144,9 @@ export default function Home() {
 
   useEffect(() => {
     const ua = navigator.userAgent || "";
+    const isCoarsePointer = window.matchMedia?.("(pointer: coarse)").matches ?? false;
     const isMobileOrTablet =
+      isCoarsePointer ||
       /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua) ||
       (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
     setIsDesktopEmail(!isMobileOrTablet);
