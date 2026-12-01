@@ -136,8 +136,10 @@ export default function Home() {
   const [isTerminalFullScreen, setIsTerminalFullScreen] = useState(false);
   const [terminalCommand, setTerminalCommand] = useState<string | null>(null);
   const [musicPlaying, setMusicPlaying] = useState(false);
+  const [autoplayBlocked, setAutoplayBlocked] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const manualPausedRef = useRef(false);
+  const loaderDoneRef = useRef(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -206,7 +208,7 @@ export default function Home() {
     return () => window.removeEventListener("toggle-terminal-fullscreen", handler);
   }, []);
 
-  // Preload audio on mount
+  // Preload audio on mount; only pointer/touch *during* the boot loader can silently pre-unlock (never keydown)
   useEffect(() => {
     const audio = new Audio("/music.mp3");
     audio.loop = true;
@@ -215,15 +217,43 @@ export default function Home() {
     audio.load();
     audioRef.current = audio;
 
+    let unlocked = false;
+    const onBootPointerUnlock = () => {
+      if (unlocked || loaderDoneRef.current || !audioRef.current) return;
+      unlocked = true;
+      audio.muted = true;
+      audio
+        .play()
+        .then(() => {
+          if (!loaderDoneRef.current) {
+            audio.pause();
+            audio.currentTime = 0;
+          } else if (!manualPausedRef.current) {
+            audio.muted = false;
+            setMusicPlaying(true);
+            setAutoplayBlocked(false);
+          }
+        })
+        .catch(() => {
+          audio.muted = false;
+        });
+    };
+
+    window.addEventListener("pointerdown", onBootPointerUnlock, { passive: true, capture: true });
+    window.addEventListener("touchstart", onBootPointerUnlock, { passive: true, capture: true });
+
     return () => {
+      window.removeEventListener("pointerdown", onBootPointerUnlock, { capture: true });
+      window.removeEventListener("touchstart", onBootPointerUnlock, { capture: true });
       audio.pause();
       audio.src = "";
       audioRef.current = null;
     };
   }, []);
 
-  // Auto-start music only when boot terminal loader ends (never on arbitrary key/pointer input)
+  // Auto-start music only when boot terminal loader ends (never on arbitrary key/pointer input after load)
   useEffect(() => {
+    loaderDoneRef.current = loaderDone;
     if (!loaderDone || manualPausedRef.current) return;
     const audio = audioRef.current;
     if (!audio) return;
@@ -233,10 +263,12 @@ export default function Home() {
       .play()
       .then(() => {
         setMusicPlaying(true);
+        setAutoplayBlocked(false);
       })
       .catch(() => {
-        // Browser autoplay policy blocked unprompted playback; keep paused for manual button toggle
+        // Browser autoplay policy blocks unmuted playback on un-interacted visits until clicked
         setMusicPlaying(false);
+        setAutoplayBlocked(true);
       });
   }, [loaderDone]);
 
@@ -254,6 +286,7 @@ export default function Home() {
         .play()
         .then(() => {
           setMusicPlaying(true);
+          setAutoplayBlocked(false);
         })
         .catch(() => {});
     }
@@ -353,27 +386,41 @@ export default function Home() {
                 </div>
               </motion.div>
 
-              {/* Giant Hello + smaller wave hand (waves 3.5s, waits 5s, repeats on Hero open) */}
+              {/* Giant Hello + compact wave hand (waves 3.5s, waits 5s, repeats while Hero is open) */}
               <motion.div
                 initial={{ opacity: 0, y: 50 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 1, delay: 0.6, ease: [0.16, 1, 0.3, 1] }}
               >
                 <h1
-                  className="inline-flex items-center whitespace-nowrap gap-[0.10em] font-black tracking-[-0.04em] leading-[0.88] text-[#0a0a0a] select-none text-[clamp(4.4rem,16.5vw,8.25rem)] sm:text-[8.75rem] md:text-[9.5rem] lg:text-[9.25rem] xl:text-[10.75rem] 2xl:text-[11.5rem]"
+                  className="inline-flex items-center whitespace-nowrap gap-[0.08em] font-black tracking-[-0.04em] leading-[0.88] text-[#0a0a0a] select-none text-[clamp(4.75rem,18.5vw,9rem)] sm:text-[9.5rem] md:text-[10.75rem] lg:text-[10.5rem] xl:text-[12.25rem] 2xl:text-[13.5rem]"
                 >
-                  <span>Hello.</span>
-                  <span
-                    className={`inline-block flex-shrink-0 text-[0.40em] leading-none mb-[0.02em] ${
-                      loaderDone ? "wave-once" : ""
-                    }`}
+                  <span>Hello</span>
+                  <motion.span
+                    animate={
+                      loaderDone
+                        ? { rotate: [0, -18, 18, -15, 15, -12, 12, -8, 6, 0] }
+                        : { rotate: 0 }
+                    }
+                    transition={
+                      loaderDone
+                        ? {
+                            duration: 3.5,
+                            ease: "easeInOut",
+                            repeat: Infinity,
+                            repeatDelay: 5,
+                            delay: 0.2,
+                          }
+                        : { duration: 0 }
+                    }
+                    className="inline-block flex-shrink-0 text-[0.36em] leading-none mb-[0.02em]"
                     aria-hidden="true"
                     style={{
                       transformOrigin: "70% 80%",
                     }}
                   >
                     👋
-                  </span>
+                  </motion.span>
                 </h1>
               </motion.div>
 
@@ -763,8 +810,10 @@ export default function Home() {
       {/* Music toggle button - above terminal launcher */}
       <button
         data-music-toggle="true"
-        className="micro-spring flex fixed bottom-[4.25rem] md:bottom-[4.75rem] right-4 md:right-6 z-40 items-center justify-center h-11 w-11 md:h-12 md:w-12 rounded-full bg-[#0a0a0a] text-white shadow-lg hover:bg-neutral-800 hover:scale-105 border border-neutral-700/60"
-        title={musicPlaying ? "Pause music" : "Play music"}
+        className={`micro-spring flex fixed bottom-[4.25rem] md:bottom-[4.75rem] right-4 md:right-6 z-40 items-center justify-center h-11 w-11 md:h-12 md:w-12 rounded-full bg-[#0a0a0a] text-white shadow-lg hover:bg-neutral-800 hover:scale-105 border border-neutral-700/60 ${
+          autoplayBlocked && !musicPlaying ? "ring-2 ring-[#0a0a0a]/25 ring-offset-2 ring-offset-[#F5F3F0]" : ""
+        }`}
+        title={musicPlaying ? "Pause music" : autoplayBlocked ? "Click to play music" : "Play music"}
         aria-label={musicPlaying ? "Pause background music" : "Play background music"}
         onClick={toggleMusic}
       >
