@@ -7,6 +7,7 @@ import { projects } from "@/data/projects";
 import { NpmPackageBadge, NpmInstallCommand } from "@/components/shared/npm-package-bar";
 import {
   buildLiveScreenshotUrl,
+  buildMicrolinkScreenshotUrl,
   getInitialMediaStage,
   isDarkBadgeMedia,
   isTransparentLogoMedia,
@@ -63,7 +64,7 @@ const GhIcon = () => (
   </svg>
 );
 
-/* ── Project image: live website screenshot first, preview fallback on failure ── */
+/* ── Project image: bundled preview image first, live website screenshot when absent ── */
 function ProjectImage({
   projectId, image, link, title, technologies,
 }: {
@@ -72,15 +73,21 @@ function ProjectImage({
   const [stage, setStage] = useState<ProjectMediaStage>(() =>
     getInitialMediaStage({ projectId, image, link }),
   );
+  const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const imgRef = useRef<HTMLImageElement>(null);
 
   useEffect(() => {
+    setAttempt(0);
     setStage(getInitialMediaStage({ projectId, image, link }));
     setLoaded(false);
   }, [projectId, image, link]);
 
-  const liveUrl = link ? buildLiveScreenshotUrl(link, 7) : "";
+  const liveUrl = link
+    ? attempt === 0
+      ? buildLiveScreenshotUrl(link, 7)
+      : buildMicrolinkScreenshotUrl(link, 0, 8000)
+    : "";
 
   const topTechs = technologies.slice(0, 3);
 
@@ -116,6 +123,11 @@ function ProjectImage({
 
   function handleImgError() {
     if (stage === "live") {
+      if (attempt === 0 && link) {
+        setLoaded(false);
+        setAttempt(1);
+        return;
+      }
       setLoaded(false);
       setStage(image ? "preview" : "placeholder");
     } else if (stage === "preview") {

@@ -10,7 +10,7 @@ export const Footer = forwardRef<HTMLElement, {}>(function Footer(_, ref) {
       <div
         className="overflow-x-clip select-none w-full text-center px-4 md:px-6"
         style={{
-          paddingTop: "clamp(2.5rem, 9vw, 8.5rem)",
+          paddingTop: "clamp(3.5rem, 15vw, 18rem)",
           paddingBottom: "clamp(1.5rem, 3.5vw, 3.5rem)",
         }}
       >

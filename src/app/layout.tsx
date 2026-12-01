@@ -95,6 +95,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         {/* Preconnect to external image/data CDNs for faster resource loading */}
         <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+        <link rel="preconnect" href="https://image.thum.io" />
         <link rel="preconnect" href="https://api.microlink.io" />
         <link rel="dns-prefetch" href="https://cdn.worldvectorlogo.com" />
         <link rel="dns-prefetch" href="https://leetcard.jacoblin.cool" />

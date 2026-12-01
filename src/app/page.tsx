@@ -136,10 +136,11 @@ export default function Home() {
   const [isTerminalFullScreen, setIsTerminalFullScreen] = useState(false);
   const [terminalCommand, setTerminalCommand] = useState<string | null>(null);
   const [musicPlaying, setMusicPlaying] = useState(false);
-  const [autoplayBlocked, setAutoplayBlocked] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const manualPausedRef = useRef(false);
   const loaderDoneRef = useRef(false);
+  const musicPlayingRef = useRef(false);
+  const detachAudioUnlockRef = useRef<(() => void) | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -210,7 +211,7 @@ export default function Home() {
     return () => window.removeEventListener("toggle-terminal-fullscreen", handler);
   }, []);
 
-  // Preload audio on mount; only pointer/touch *during* the boot loader can silently pre-unlock (never keydown)
+  // Preload audio on mount; pre-unlock silently during boot or start on first interaction after blocked reload
   useEffect(() => {
     const audio = new Audio("/music.mp3");
     audio.loop = true;
@@ -219,58 +220,85 @@ export default function Home() {
     audio.load();
     audioRef.current = audio;
 
-    let unlocked = false;
-    const onBootPointerUnlock = () => {
-      if (unlocked || loaderDoneRef.current || !audioRef.current) return;
-      unlocked = true;
-      audio.muted = true;
+    let mutedUnlockActive = false;
+
+    const detachUnlock = () => {
+      window.removeEventListener("pointerdown", onGestureUnlock, { capture: true });
+      window.removeEventListener("touchstart", onGestureUnlock, { capture: true });
+      window.removeEventListener("keydown", onGestureUnlock, { capture: true });
+    };
+    detachAudioUnlockRef.current = detachUnlock;
+
+    const onGestureUnlock = (e: Event) => {
+      if (manualPausedRef.current || musicPlayingRef.current || !audioRef.current) return;
+      const target = e.target as Element | null;
+      if (target?.closest?.('[data-music-toggle="true"]')) return;
+
+      if (!loaderDoneRef.current) {
+        if (mutedUnlockActive) return;
+        mutedUnlockActive = true;
+        // Keep a live muted stream during boot so unmuting at loaderFinished needs no re-.play()
+        audio.muted = true;
+        audio.play().catch(() => {
+          mutedUnlockActive = false;
+          audio.muted = false;
+        });
+        return;
+      }
+
+      audio.muted = false;
       audio
         .play()
         .then(() => {
-          if (!loaderDoneRef.current) {
-            audio.pause();
-            audio.currentTime = 0;
-          } else if (!manualPausedRef.current) {
-            audio.muted = false;
-            setMusicPlaying(true);
-            setAutoplayBlocked(false);
-          }
+          musicPlayingRef.current = true;
+          setMusicPlaying(true);
+          detachUnlock();
         })
-        .catch(() => {
-          audio.muted = false;
-        });
+        .catch(() => {});
     };
 
-    window.addEventListener("pointerdown", onBootPointerUnlock, { passive: true, capture: true });
-    window.addEventListener("touchstart", onBootPointerUnlock, { passive: true, capture: true });
+    window.addEventListener("pointerdown", onGestureUnlock, { passive: true, capture: true });
+    window.addEventListener("touchstart", onGestureUnlock, { passive: true, capture: true });
+    window.addEventListener("keydown", onGestureUnlock, { passive: true, capture: true });
 
     return () => {
-      window.removeEventListener("pointerdown", onBootPointerUnlock, { capture: true });
-      window.removeEventListener("touchstart", onBootPointerUnlock, { capture: true });
+      detachUnlock();
+      detachAudioUnlockRef.current = null;
       audio.pause();
       audio.src = "";
       audioRef.current = null;
+      musicPlayingRef.current = false;
     };
   }, []);
 
-  // Auto-start music only when boot terminal loader ends (never on arbitrary key/pointer input after load)
+  // Auto-start music when boot loader finishes (or immediately on reload)
   useEffect(() => {
     loaderDoneRef.current = loaderDone;
     if (!loaderDone || manualPausedRef.current) return;
     const audio = audioRef.current;
     if (!audio) return;
 
+    if (!audio.paused) {
+      audio.currentTime = 0;
+      audio.muted = false;
+      musicPlayingRef.current = true;
+      setMusicPlaying(true);
+      detachAudioUnlockRef.current?.();
+      return;
+    }
+
     audio.muted = false;
     audio
       .play()
       .then(() => {
+        musicPlayingRef.current = true;
         setMusicPlaying(true);
-        setAutoplayBlocked(false);
+        detachAudioUnlockRef.current?.();
       })
       .catch(() => {
-        // Browser autoplay policy blocks unmuted playback on un-interacted visits until clicked
+        // Browser autoplay policy blocks unmuted playback on un-interacted reloads until first gesture
+        musicPlayingRef.current = false;
         setMusicPlaying(false);
-        setAutoplayBlocked(true);
       });
   }, [loaderDone]);
 
@@ -279,6 +307,7 @@ export default function Home() {
     if (!audio) return;
     if (musicPlaying) {
       manualPausedRef.current = true;
+      musicPlayingRef.current = false;
       audio.pause();
       setMusicPlaying(false);
     } else {
@@ -287,8 +316,9 @@ export default function Home() {
       audio
         .play()
         .then(() => {
+          musicPlayingRef.current = true;
           setMusicPlaying(true);
-          setAutoplayBlocked(false);
+          detachAudioUnlockRef.current?.();
         })
         .catch(() => {});
     }
@@ -819,10 +849,8 @@ export default function Home() {
       {/* Music toggle button - above terminal launcher */}
       <button
         data-music-toggle="true"
-        className={`micro-spring flex fixed bottom-[4.25rem] md:bottom-[4.75rem] right-4 md:right-6 z-40 items-center justify-center h-11 w-11 md:h-12 md:w-12 rounded-full bg-[#0a0a0a] text-white shadow-lg hover:bg-neutral-800 hover:scale-105 border border-neutral-700/60 ${
-          autoplayBlocked && !musicPlaying ? "ring-2 ring-[#0a0a0a]/25 ring-offset-2 ring-offset-[#F5F3F0]" : ""
-        }`}
-        title={musicPlaying ? "Pause music" : autoplayBlocked ? "Click to play music" : "Play music"}
+        className="micro-spring flex fixed bottom-[4.25rem] md:bottom-[4.75rem] right-4 md:right-6 z-40 items-center justify-center h-11 w-11 md:h-12 md:w-12 rounded-full bg-[#0a0a0a] text-white shadow-lg hover:bg-neutral-800 hover:scale-105 border border-neutral-700/60"
+        title={musicPlaying ? "Pause music" : "Play music"}
         aria-label={musicPlaying ? "Pause background music" : "Play background music"}
         onClick={toggleMusic}
       >

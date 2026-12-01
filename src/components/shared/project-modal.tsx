@@ -8,6 +8,7 @@ import { NpmPackageBadge, NpmInstallCommand } from "@/components/shared/npm-pack
 import type { Project } from "@/data/projects";
 import {
   buildLiveScreenshotUrl,
+  buildMicrolinkScreenshotUrl,
   getInitialMediaStage,
   isDarkBadgeMedia,
   isTransparentLogoMedia,
@@ -22,10 +23,13 @@ function ModalMediaPreview({ project }: { project: Project }) {
       link: project.link,
     }),
   );
+  const [attempt, setAttempt] = useState(0);
 
   const src =
     stage === "live" && project.link
-      ? buildLiveScreenshotUrl(project.link, 7)
+      ? attempt === 0
+        ? buildLiveScreenshotUrl(project.link, 7)
+        : buildMicrolinkScreenshotUrl(project.link, 0, 8000)
       : stage === "preview"
       ? project.image
       : "";
@@ -45,11 +49,18 @@ function ModalMediaPreview({ project }: { project: Project }) {
       {stage === "live" && src ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
+          key={attempt}
           src={src}
           alt={project.title}
           className="h-full w-full object-cover object-top"
-          loading="lazy"
-          onError={() => setStage(project.image ? "preview" : "placeholder")}
+          loading="eager"
+          onError={() => {
+            if (attempt === 0 && project.link) {
+              setAttempt(1);
+            } else {
+              setStage(project.image ? "preview" : "placeholder");
+            }
+          }}
         />
       ) : stage === "preview" && project.image ? (
         <Image
